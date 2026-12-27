@@ -101,7 +101,8 @@ describe("NextUI deployment", () => {
       mkdirSync(staging, { recursive: true });
       writeFileSync(join(staging, PAK_MARKER), "");
       writeFileSync(join(staging, "app.pkb"), "new");
-      const result = Bun.spawnSync(["sh", "-c", renderNextUiInstallScript({ pak, staging })]);
+      // Without the script's `sync`, which writes out every disk of the computer that runs the test.
+      const result = Bun.spawnSync(["sh", "-c", `sync() { :; }\n${renderNextUiInstallScript({ pak, staging })}`]);
       return result.stdout.toString();
     };
     mkdirSync(pak);
