@@ -24,4 +24,4 @@ export {
   type ParsedFlashArgs,
 } from "./flash.ts";
 export { connectDevice, type DeviceHost, type DeviceNamespace } from "./bridge.ts";
-export { espIdfNet } from "./net.ts";
+export { espIdfPeer, espIdfWifi, type EspIdfPeerOptions, type EspIdfWifiOptions } from "./net.ts";

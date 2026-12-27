@@ -142,4 +142,4 @@ const lan = Object.values(networkInterfaces())
   .flat()
   .find((a) => a && a.family === "IPv4" && !a.internal)?.address;
 console.log(`game:  http://${lan ?? "localhost"}:${server.port}/`);
-console.log(`pads:  ws://${lan ?? "localhost"}:${server.port}/pad   (RELAY_URL in config.ts)`);
+console.log(`pads:  ws://${lan ?? "localhost"}:${server.port}/pad   (POCKET_RELAY_URL of the build)`);

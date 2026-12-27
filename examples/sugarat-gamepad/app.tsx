@@ -1,6 +1,6 @@
 // A two-player controller: drag anywhere for the stick, the key is button A.
-// It reaches the network only through the wifi and websocket driver
-// interfaces; relay/server.ts pairs two badges with relay/game.html.
+// Its messages go through the peer driver interface to relay/server.ts, which
+// the firmware names and which pairs two badges with relay/game.html.
 //
 // Messages (JSON text):
 //   badge -> relay   {"t":"in","x":0.42,"y":-1,"a":1}  stick in -1..1, on change, at most once a frame
@@ -15,14 +15,13 @@ import { onFrame } from "@pocketjs/framework/solid/lifecycle";
 import { Text, View } from "@pocketjs/framework/solid/components";
 import { std } from "../../drivers/index.ts";
 import { useDriver } from "../../drivers/runtime.ts";
-import { SOCKET_OPEN, useWebSocket } from "../../drivers/websocket.ts";
-import { RELAY_URL } from "./config.ts";
+import { usePeer } from "../../drivers/peer.ts";
 
 const CENTER = 180;
 const STICK_RADIUS = 120; // the ring: w-[240] h-[240]
 const KNOB = 64; // w-[64] h-[64]
 const WIFI_LABEL = ["Wi-Fi off", "Wi-Fi joining", "Wi-Fi", "Wi-Fi failed"];
-const SOCKET_LABEL = ["relay offline", "relay connecting", "relay online", "relay closing"];
+const RELAY_LABEL = ["relay waits for Wi-Fi", "relay connecting", "relay online"];
 const BENCH_PAD = "x".repeat(170);
 const BENCH_PER_FRAME = 8;
 
@@ -32,7 +31,7 @@ export function App() {
   const wifi = useDriver(std.wifi);
   const tone = useDriver(std.tone);
   const key = useDriver(std.button, { name: "key" });
-  const socket = useWebSocket();
+  const relay = usePeer();
 
   const [stick, setStick] = createSignal({ x: 0, y: 0 });
   const [pressed, setPressed] = createSignal(false);
@@ -67,7 +66,7 @@ export function App() {
   });
   key.on("longPress", () => setBench((on) => !on));
 
-  socket.onMessage((text) => {
+  relay.onMessage((text) => {
     let message: { t?: string; player?: number; color?: string; id?: number };
     try {
       message = JSON.parse(text);
@@ -79,13 +78,12 @@ export function App() {
       if (message.color) setColor(message.color);
     } else if (message.t === "pong" && message.id === pingId) {
       setRtt(Date.now() - pingSentAt);
-      socket.send(JSON.stringify({ t: "rtt", ms: rtt() }));
+      relay.send(JSON.stringify({ t: "rtt", ms: rtt() }));
     } else if (message.t === "buzz") {
       tone.play(660, 60);
     }
   });
-  socket.onClose(() => setPlayer(0));
-  socket.connect(RELAY_URL, { reconnectMs: 2000 });
+  relay.onClose(() => setPlayer(0));
 
   let lastSent = "";
   let lastSentAt = 0;
@@ -97,25 +95,25 @@ export function App() {
   onFrame(() => {
     const now = Date.now();
     if (now - rxMark.at >= 1000) {
-      const received = socket.client.received();
+      const received = relay.client.received();
       setRxRate(Math.round(((received - rxMark.received) * 1000) / (now - rxMark.at)));
       rxMark = { at: now, received };
     }
-    if (socket.status() !== SOCKET_OPEN) return;
+    if (!relay.open()) return;
     // A click is one frame of "a":1, then released.
     const { x, y } = stick();
     const input = JSON.stringify({ t: "in", x, y, a: pressed() ? 1 : 0 });
     setPressed(false);
     if (input !== lastSent || now - lastSentAt > 250) {
-      socket.send(input);
+      relay.send(input);
       lastSent = input;
       lastSentAt = now;
     }
     if (now - pingSentAt >= 1000) {
       pingSentAt = now;
-      socket.send(JSON.stringify({ t: "ping", id: ++pingId }));
+      relay.send(JSON.stringify({ t: "ping", id: ++pingId }));
     }
-    if (bench()) for (let i = 0; i < BENCH_PER_FRAME; i++) socket.send(`{"t":"bench","n":${++benchN},"p":"${BENCH_PAD}"}`);
+    if (bench()) for (let i = 0; i < BENCH_PER_FRAME; i++) relay.send(`{"t":"bench","n":${++benchN},"p":"${BENCH_PAD}"}`);
   });
 
   return (
@@ -140,10 +138,10 @@ export function App() {
             {WIFI_LABEL[wifi.status()] ?? "Wi-Fi"} {wifi.ip()} {wifi.rssi() ? `${wifi.rssi()} dBm` : ""}
           </Text>
           <Text class="text-xs text-slate-300">
-            {SOCKET_LABEL[socket.status()] ?? ""} {socket.open() ? `rtt ${rtt()} ms` : ""}
+            {RELAY_LABEL[relay.status()] ?? ""} {relay.open() ? `rtt ${rtt()} ms` : ""}
           </Text>
           <Text class="text-xs text-slate-500">
-            tx {socket.client.sent()} rx {socket.client.received()} ({rxRate()}/s) drop {socket.client.dropped()}
+            tx {relay.client.sent()} rx {relay.client.received()} ({rxRate()}/s) drop {relay.client.dropped()}
             {bench() ? " BENCH" : ""}
           </Text>
         </View>

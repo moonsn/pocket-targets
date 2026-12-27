@@ -53,7 +53,7 @@ RAM.
 | StopWatch | `@pocketjs/targets/m5stack-stopwatch` | `m5stackStopwatch` | `m5stack-stopwatch` | 466×466 | — |
 | StickS3 | `@pocketjs/targets/m5stack-sticks3` | `m5stackStickS3` | `m5-sticks3` | 135×240 | `m5stackStickS3Peripherals` |
 | AtomS3 / AtomS3R | `@pocketjs/targets/m5stack-atoms3` | `m5stackAtomS3` | `m5stack-atoms3` | 128×128 | `m5stackAtomS3Peripherals` |
-| Sugarat Round Badge | `@pocketjs/targets/sugarat-esp32s3-round` | `sugaratRound` | `sugarat-esp32s3-round` | 360×360 | `espIdfNet` (`wifi`, `websocket`); drivers in the base target: `battery`, `backlight`, `tone`, `power`, `imu`, `key` |
+| Sugarat Round Badge | `@pocketjs/targets/sugarat-esp32s3-round` | `sugaratRound` | `sugarat-esp32s3-round` | 360×360 | `espIdfWifi` (`wifi`), `espIdfPeer` (`peer`); drivers in the base target: `battery`, `backlight`, `tone`, `power`, `imu`, `key` |
 | MosaicoX | `@pocketjs/targets/sifli-sf32lb57-mosaicox` | `sifliSf32lb57MosaicoX` | `sifli-sf32lb57-mosaicox` | 480×480 | — |
 | D125CxR-DEMO-V1.0 | `@pocketjs/targets/aic-d125-demo132` | `aicD125Demo132` | `aic-d125-demo132` | 512×300, density 2 | — |
 | Kindle Paperwhite 5 | `@pocketjs/targets/kindle-kpw5` | `kindleKpw5` | `kindle-kpw5` | 618×824, density 2 | `kindleKpw5Peripherals` |
@@ -492,37 +492,47 @@ const battery = useDriver(std.battery);          // @pocketjs/targets/drivers/ru
   simulators), or as an override (drivers on `io.i2c` / `io.uart` worker
   resources, composites of other drivers).
 - `drivers/std.ts` defines `battery`, `backlight`, `tone`, `haptics`, `button`,
-  `power`, `imu`, `wifi` and `websocket`. Other interfaces use a namespaced id such as
+  `power`, `imu`, `wifi` and `peer`. Other interfaces use a namespaced id such as
   `sugarat.mic` (capability `driver.sugarat.mic`, default instance `mic`).
 
-### Wi-Fi and WebSocket (ESP-IDF)
+### Wi-Fi and a link to one peer (ESP-IDF)
 
-`espIdfNet` (`@pocketjs/targets/kits/esp-idf/net`) provides `wifi` and
-`websocket` natively on ESP-IDF targets with Wi-Fi:
+Two optional modules in `@pocketjs/targets/kits/esp-idf/net` connect an
+ESP-IDF board to one program on the network:
 
 ```ts
-host: sugaratRound.compose({ modules: [espIdfNet] }),
+// pocket.host.config.ts
+host: sugaratRound.compose({
+  modules: [
+    espIdfWifi({ ssid: process.env.POCKET_WIFI_SSID, password: process.env.POCKET_WIFI_PASSWORD }),
+    espIdfPeer({ url: "ws://192.168.1.20:8787/pad" }),
+  ],
+}),
 
-const socket = useWebSocket();                    // @pocketjs/targets/drivers/websocket
-socket.onMessage((text) => …);
-socket.connect("ws://192.168.1.10:8787/pad", { reconnectMs: 2000 });
-socket.send(JSON.stringify({ x, y }));
+// the application
+const relay = usePeer();                          // @pocketjs/targets/drivers/peer
+relay.onMessage((text) => …);
+relay.send(JSON.stringify({ x, y }));
 ```
 
-- `wifi` joins the network stored with `connect(persist = true)` (NVS), or
-  `CONFIG_POCKET_NET_WIFI_SSID` / `_PASSWORD`, at boot, and reconnects after
-  1 s doubling to 16 s. Modem sleep is off
-  (`CONFIG_POCKET_NET_WIFI_POWER_SAVE`).
-- `websocket` is one client connection with text messages. A worker task owns
-  the connection, so `send` only queues (64 messages); the socket has
-  `TCP_NODELAY`. `wss:` checks certificates against the ESP-IDF CA bundle.
+- **The firmware names the peer, not the application.** PocketJS gives the UI
+  realm no network module: HTTP and MQTT are worker resources. `peer` is a
+  device link like a serial line, and the build decides where it goes.
+- `espIdfWifi` provides `wifi` on an ESP32-S3. At boot it joins the network
+  that the application stored with `connect(persist = true)`, or the one named
+  in the config, and tries again after 1 s doubling to 16 s. A stored password
+  is plain text in NVS, and one from the config is plain text in the image.
+  Modem sleep is off (`CONFIG_POCKET_WIFI_POWER_SAVE`).
+- `espIdfPeer` provides `peer` over WebSocket, text messages only. It opens
+  the link when a network interface has an address and opens it again 2 s after
+  it was lost. One task writes to the socket, so `send` only queues (64
+  messages); the socket has `TCP_NODELAY`. `wss:` checks the certificate
+  against the ESP-IDF CA bundle.
 - Received messages wait in the provider until the application acknowledges
   them: each frame the unacknowledged ones go to the app as one text value,
-  and `useWebSocket` delivers each message once and acks it in the same frame.
-  The module raises `CONFIG_POCKET_BRIDGE_TEXT_MAX` to 4096; a message can be
-  up to 4078 bytes.
-- `provideHostNetwork()` serves both interfaces from `globalThis.WebSocket` in
-  desktop previews.
+  and `usePeer` delivers each message once and acks it in the same frame. The
+  module raises `CONFIG_POCKET_BRIDGE_TEXT_MAX` to 4096; a message can be up
+  to 4080 bytes.
 
 [examples/sugarat-gamepad](./examples/sugarat-gamepad/) uses two badges as
 controllers for a browser game through a Bun relay.
@@ -612,7 +622,7 @@ targets/<board>/
 tools/sync.ts              pocket-targets-sync CLI
 examples/tab5-hello/       minimal touch app for the Tab5
 examples/sugarat-drivers/  driver-interface app for the Sugarat round badge (battery, backlight, tone, key)
-examples/sugarat-gamepad/  two Sugarat badges as controllers for a browser game (Wi-Fi, WebSocket, Bun relay)
+examples/sugarat-gamepad/  two Sugarat badges as controllers for a browser game (Wi-Fi, peer link, Bun relay)
 examples/kindle-ink-studio/ E-Ink showcase studio for Kindle Paperwhite 5
 tests/                     bun test suites
 ```

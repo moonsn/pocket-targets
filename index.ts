@@ -3,7 +3,8 @@ export { std, standardDrivers } from "./drivers/index.ts";
 export {
   connectDevice,
   createEspIdfBoardTarget,
-  espIdfNet,
+  espIdfPeer,
+  espIdfWifi,
   pocketAppModule,
   type ComposeEspIdfOptions,
   type DeviceHost,

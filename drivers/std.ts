@@ -131,7 +131,7 @@ export const wifi = defineDriverInterface({
   version: 1,
   description: "Wi-Fi station: join a network, link state",
   state: {
-    /** 0 off (no network configured), 1 connecting, 2 connected (has an address), 3 failed (retrying). */
+    /** 0 off (no network wanted), 1 connecting, 2 connected (has an address), 3 failed (the provider tries again). */
     status: "i32",
     /** The network joined or being joined; "" when none. */
     ssid: "string",
@@ -143,11 +143,11 @@ export const wifi = defineDriverInterface({
   events: {
     /** The station got an address. */
     connected: "void",
-    /** The link went down; the value is the provider's reason code (ESP-IDF: `wifi_err_reason_t`). */
+    /** The link went down or an attempt failed; the value is the provider's reason code (ESP-IDF: `wifi_err_reason_t`). */
     disconnected: "i32",
   },
   methods: {
-    /** The network the next `connect` joins. */
+    /** The network the next `connect` joins, at most 32 bytes. */
     setSsid: ["ssid:string"],
     /** Join the network named by `setSsid` ("" for an open network); `persist` keeps both across reboots. */
     connect: ["persist:bool", "password:string"],
@@ -158,47 +158,43 @@ export const wifi = defineDriverInterface({
 });
 
 /**
- * One WebSocket client connection, text messages only. Messages that arrive
- * are delivered through `inbox` with acknowledgement, so that none is lost
- * between frames: read them with `useWebSocket` from
- * `@pocketjs/targets/drivers/websocket`, not from the raw state.
+ * A link that carries text messages to one peer. The firmware's configuration
+ * names the peer and the provider keeps the link open, so the application
+ * needs no address and opens no connection. Messages that arrive are
+ * delivered through `inbox` with acknowledgement, so that none is lost
+ * between frames: read them with `usePeer` from
+ * `@pocketjs/targets/drivers/peer`, not from the raw state.
  */
-export const websocket = defineDriverInterface({
-  id: "websocket",
+export const peer = defineDriverInterface({
+  id: "peer",
   version: 1,
-  description: "WebSocket client (text messages)",
+  description: "Text messages to and from one peer that the firmware names",
   state: {
-    /** 0 closed, 1 connecting, 2 open, 3 closing. */
+    /** 0 the device has no network yet, 1 connecting, 2 open. */
     status: "i32",
     /**
      * The unacknowledged messages, oldest first: `<seq>|` and then `<length>:<text>` per message,
-     * `seq` the number of the first one and `length` in UTF-16 code units. See `drivers/websocket.ts`.
+     * `seq` the number of the first one and `length` in UTF-16 code units. See `drivers/inbox.ts`.
      */
     inbox: "string",
-    /** Close code of the last close (1006 when the connection failed). */
-    closeCode: "i32",
     /** Messages received and sent since boot. */
     received: "u32",
     sent: "u32",
-    /** Messages dropped since boot: the inbox or the send queue was full, or one was too long. */
+    /** Messages dropped since boot: the link was not open, the inbox or the send queue was full, or one was too long. */
     dropped: "u32",
   },
   events: {
     opened: "void",
-    /** The connection closed or failed; the value is `closeCode`. */
+    /** The open link was lost; the value is a WebSocket close code (1006 without a closing handshake). */
     closed: "i32",
   },
   methods: {
-    /** Connect to a `ws:` or `wss:` URL, closing the current connection first. */
-    open: ["url:string"],
-    /** Send a text message; queued while connecting, dropped while closed. */
+    /** Send a text message; dropped while the link is not open. */
     send: ["data:string"],
-    /** Close with `code` (1000, or 3000..4999). */
-    close: ["code:i32"],
     /** The application has handled the inbox up to message `seq`. */
     ack: ["seq:u32"],
   },
 });
 
 /** The interfaces in this file, by id. */
-export const standardDrivers = { battery, backlight, tone, haptics, button, power, imu, wifi, websocket } as const;
+export const standardDrivers = { battery, backlight, tone, haptics, button, power, imu, wifi, peer } as const;

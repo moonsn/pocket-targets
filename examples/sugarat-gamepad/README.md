@@ -1,7 +1,7 @@
 # Sugarat gamepad example
 
 Two (or more) [Sugarat round badges](../../targets/sugarat-esp32s3-round/) act as controllers for a game in a
-browser. Each badge joins Wi-Fi and opens a WebSocket to a relay on a computer in the same network; the relay
+browser. Each badge joins Wi-Fi and keeps a link to a relay on a computer in the same network; the relay
 serves the game page and passes messages between the badges and the page.
 
 ```
@@ -12,29 +12,27 @@ serves the game page and passes messages between the badges and the page.
 | Part | File | What it does |
 | --- | --- | --- |
 | Badge app | `app.tsx` | drag anywhere = stick (-1..1), key click = button A, long press = traffic benchmark |
-| Firmware | `pocket.host.config.ts` | `sugaratRound.compose({ modules: [espIdfNet] })`: the `wifi` and `websocket` drivers |
+| Firmware | `pocket.host.config.ts` | `espIdfWifi` and `espIdfPeer`: the network and the relay it links to |
 | Relay | `relay/server.ts` | numbers the pads P1, P2, …; forwards input to the page and `buzz` to a pad; logs traffic per pad |
 | Game | `relay/game.html` | one dot per badge; coins; a coin taken sends `buzz`, the badge beeps |
 
-The app uses only driver interfaces: `std.wifi`, `std.websocket` (through `useWebSocket` from
-`drivers/websocket.ts`), `std.tone` and `std.button` instance `key`.
+The app uses only driver interfaces: `std.wifi`, `std.peer` (through `usePeer` from `drivers/peer.ts`),
+`std.tone` and `std.button` instance `key`. It does not know the address of the relay.
 
 ## Run it
 
 ```sh
 bun relay/server.ts                     # prints the game URL and the pad URL
-# put the pad URL in config.ts (RELAY_URL)
-POCKET_WIFI_SSID='<network>' POCKET_WIFI_PASSWORD='<password>' pocket build
+POCKET_WIFI_SSID='<network>' POCKET_WIFI_PASSWORD='<password>' POCKET_RELAY_URL='<pad URL>' pocket build
 pocket build --deploy -- --port <serial-dev>    # once per badge
 ```
 
 Open the game URL in a browser. Each badge shows its player number, the Wi-Fi and relay state, the round trip
 of a ping once a second, and its message counters.
 
-- `POCKET_WIFI_SSID` / `POCKET_WIFI_PASSWORD` become `CONFIG_POCKET_NET_WIFI_SSID` / `_PASSWORD`, the network
-  joined at boot. They are written to `dist/` only. A network stored on the badge with
-  `wifi.connect(persist = true)` takes precedence.
-- The badge reconnects to the relay 2 s after the connection drops (`connect(url, { reconnectMs: 2000 })`).
+- The three variables are written to `dist/` and to the image. A network that an application stored on the badge
+  with `wifi.connect(persist = true)` takes precedence over `POCKET_WIFI_SSID`.
+- The firmware opens the link again 2 s after it was lost.
 - The relay must be reachable from the badge: same network, port 8787 open in the computer's firewall. The page
   loads from the relay over `http:`, so its `ws:` connection is same-origin.
 
@@ -60,6 +58,3 @@ P1  up 61 msg/s 2.4 KiB/s  down 1 msg/s 0.0 KiB/s  rtt 7 ms
   about 94 KiB/s at 60 fps). The `drop` counter on the badge counts messages that did not fit the send queue.
 - `BENCH_DOWN=200 bun relay/server.ts` sends 200 messages/s of 200 bytes to each pad; the badge shows the
   received rate (`rx … /s`).
-
-In a desktop preview `main.tsx` registers `provideHostNetwork()`: the computer's `WebSocket` serves the
-`websocket` interface, so a preview window can join the relay as a pad.

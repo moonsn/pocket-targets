@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
-/* The received-message queue behind the websocket driver's `inbox` state.
+/* The received-message queue behind the peer driver's `inbox` state.
  * Messages wait here, numbered, until the application acknowledges them;
  * every frame the unacknowledged ones are published as one text value:
  *

@@ -1,5 +1,5 @@
 version: "0.1.0"
-description: PocketJS Wi-Fi station and WebSocket client providers of the wifi and websocket driver interfaces
+description: PocketJS message link to one peer over WebSocket, provider of the peer driver interface
 license: MIT
 targets:
   - esp32p4

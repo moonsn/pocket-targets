@@ -1,5 +1,5 @@
-// The `inbox` text of the `websocket` driver interface, without framework
-// imports. A provider publishes every unacknowledged message, oldest first:
+// The `inbox` text of the `peer` driver interface, without framework imports.
+// A provider publishes every unacknowledged message, oldest first:
 //
 //   <seq>|<length>:<text><length>:<text>...
 //
@@ -34,60 +34,42 @@ export function parseInbox(text: string): InboxBatch | null {
   return { seq, messages };
 }
 
-/** Write a publication (JS providers; tests). `""` when there are no messages. */
-export function formatInbox(seq: number, messages: readonly string[]): string {
-  if (!messages.length) return "";
-  return `${seq >>> 0}|${messages.map((m) => `${m.length}:${m}`).join("")}`;
-}
-
 /** `a` comes after `b` in sequence order (wrap-around safe). */
 export function seqAfter(a: number, b: number): boolean {
   return ((a - b) | 0) > 0;
 }
 
 /**
- * The receiving side: hand it each publication, it returns the messages not
- * seen before and the number to ack (`undefined` when nothing new arrived).
+ * The receiving side: takes each publication and gives every message once, in
+ * order, to the handlers registered at that time. Without a handler nothing
+ * is acknowledged, so the messages wait in the provider.
  */
 export class InboxReader {
+  private text = "";
   private last = 0; // providers number from 1
+  private readonly handlers = new Set<(message: string) => void>();
 
-  read(text: string): { messages: string[]; ack: number | undefined } {
-    const batch = parseInbox(text);
-    if (!batch) return { messages: [], ack: undefined };
-    const fresh: string[] = [];
-    let ack: number | undefined;
-    batch.messages.forEach((message, i) => {
-      const seq = (batch.seq + i) >>> 0;
-      if (this.last !== 0 && !seqAfter(seq, this.last)) return;
-      fresh.push(message);
-      this.last = seq;
-      ack = seq;
-    });
-    return { messages: fresh, ack };
-  }
-}
+  constructor(private readonly ack: (seq: number) => void) {}
 
-/** Queue of a JS provider: number, keep until acked, publish. */
-export class InboxQueue {
-  private next = 1;
-  private readonly pending: { seq: number; text: string }[] = [];
-
-  constructor(private readonly capacity = 64) {}
-
-  /** False when full (the message is dropped). */
-  push(text: string): boolean {
-    if (this.pending.length >= this.capacity) return false;
-    this.pending.push({ seq: this.next, text });
-    this.next = (this.next + 1) >>> 0 || 1;
-    return true;
+  publish(text: string): void {
+    this.text = text;
+    this.deliver();
   }
 
-  ack(seq: number): void {
-    while (this.pending.length && !seqAfter(this.pending[0]!.seq, seq)) this.pending.shift();
+  /** Register `handler`; the messages that wait follow with the next `deliver()`. */
+  on(handler: (message: string) => void): () => void {
+    this.handlers.add(handler);
+    return () => void this.handlers.delete(handler);
   }
 
-  publication(): string {
-    return this.pending.length ? formatInbox(this.pending[0]!.seq, this.pending.map((p) => p.text)) : "";
+  deliver(): void {
+    if (!this.handlers.size) return;
+    const batch = parseInbox(this.text);
+    if (!batch) return;
+    const fresh = batch.messages.filter((_, i) => this.last === 0 || seqAfter(batch.seq + i, this.last));
+    if (!fresh.length) return;
+    this.last = (batch.seq + batch.messages.length - 1) >>> 0;
+    this.ack(this.last);
+    for (const message of fresh) for (const handler of [...this.handlers]) handler(message);
   }
 }
