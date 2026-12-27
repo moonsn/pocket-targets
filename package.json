@@ -80,6 +80,8 @@
     "./sifli-sf32lb57-mosaicox": "./targets/sifli-sf32lb57-mosaicox/index.ts",
     "./sifli-sf32lb57-mosaicox/board": "./targets/sifli-sf32lb57-mosaicox/board.ts",
     "./sifli-sf32lb57-epd-gyd7n6": "./targets/sifli-sf32lb57-epd-gyd7n6/index.ts",
+    "./sifli-sf32lb57-epd-gyd7n6/controls": "./targets/sifli-sf32lb57-epd-gyd7n6/controls.ts",
+    "./sifli-sf32lb57-epd-gyd7n6/speaker": "./targets/sifli-sf32lb57-epd-gyd7n6/speaker.ts",
     "./sifli-sf32lb57-epd-gyd7n6/board": "./targets/sifli-sf32lb57-epd-gyd7n6/board.ts",
     "./aic-d125-demo132": "./targets/aic-d125-demo132/index.ts",
     "./kindle-kpw5": "./targets/kindle-kpw5/index.ts",

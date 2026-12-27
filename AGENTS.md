@@ -29,7 +29,7 @@ dependency.
 | `@pocketjs/targets/m5stack-atoms3` | `m5stackAtomS3` | `m5stack-atoms3` | ESP32-S3 | aot only | `m5stackAtomS3Peripherals` |
 | `@pocketjs/targets/sugarat-esp32s3-round` | `sugaratRound` | `sugarat-esp32s3-round` | ESP32-S3 | js, aot | — (`sugaratRoundDrivers` in the base target) |
 | `@pocketjs/targets/sifli-sf32lb57-mosaicox` | `sifliSf32lb57MosaicoX` | `sifli-sf32lb57-mosaicox` | SF32LB57 | js only (no `mode` option) | — |
-| `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6` | `sifliSf32lb57EpdGyd7n6` | `sifli-sf32lb57-epd-gyd7n6` | SF32LB57 | js only (no `mode` option); needs `POCKETJS_ROOT` with `Gray8Class` | — |
+| `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6` | `sifliSf32lb57EpdGyd7n6` | `sifli-sf32lb57-epd-gyd7n6` | SF32LB57 | js only (no `mode` option); needs `POCKETJS_ROOT` with `Gray8Class` | `sifliSf32lb57EpdGyd7n6Controls`, `sifliSf32lb57EpdGyd7n6Speaker` |
 | `@pocketjs/targets/aic-d125-demo132` | `aicD125Demo132` | `aic-d125-demo132` | D125EDS | js only (no `mode` option) | — |
 | `@pocketjs/targets/kindle-kpw5` | `kindleKpw5` | `kindle-kpw5` | MT8110 | js only (no `mode` option) | `kindleKpw5Peripherals` |
 | `@pocketjs/targets/pocketbook` | `pocketBook` | `pocketbook` | PocketBook firmware (ARM Linux) | js only (no `compose()`) | — |

@@ -1,0 +1,65 @@
+{
+  "assets/lake-00.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-01.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-02.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-03.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-04.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-05.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-06.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-07.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-08.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-09.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-10.png": {
+    "format": "indexed8"
+  },
+  "assets/lake-11.png": {
+    "format": "indexed8"
+  },
+  "assets/moon.png": {
+    "format": "indexed8"
+  },
+  "assets/ridge-0.png": {
+    "format": "indexed8"
+  },
+  "assets/ridge-1.png": {
+    "format": "indexed8"
+  },
+  "assets/loupe-0.png": {
+    "format": "indexed8"
+  },
+  "assets/loupe-1.png": {
+    "format": "indexed8"
+  },
+  "assets/loupe-2.png": {
+    "format": "indexed8"
+  },
+  "assets/loupe-3.png": {
+    "format": "indexed8"
+  },
+  "assets/loupe-gray.png": {
+    "format": "indexed8"
+  },
+  "assets/mark.png": {
+    "format": "indexed8"
+  }
+}

@@ -18,6 +18,9 @@ objs += DefineGroup('E0470A03', Glob('epd_e0470a03/*.c'),
                     CPPPATH=[os.path.join(cwd, 'epd_e0470a03'), wave],
                     LIBS=[GroupLibName('epd_waveform_bin_reader')], LIBPATH=[wave],
                     LOCAL_CCFLAGS=flags + ' -O2 -Wa,-I' + wave)
+objs += DefineGroup('AW99703', Glob('aw99703/*.c'),
+                    depend=['BSP_USING_RTTHREAD', 'FRONTLIGHT_AW99703'],
+                    CPPPATH=[os.path.join(cwd, 'aw99703')], LOCAL_CCFLAGS=flags)
 objs += DefineGroup('FT5446', Glob('ft5446/*.c'),
                     depend=['BSP_USING_RTTHREAD', 'TOUCH_FT5446'], LOCAL_CCFLAGS=flags)
 

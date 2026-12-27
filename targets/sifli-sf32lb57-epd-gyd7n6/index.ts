@@ -5,6 +5,8 @@
 // Drawing: PocketJS software rasterizer in Gray8Class (`epd_display.c`)
 // Touch:   FT5446 capacitive touch over I2C2
 // Button:  KEY1 mapped to `POCKET_BTN_CROSS`
+// Sound:   NS4150B amplifier on the SoC's DAC (`bsp_audio.c`)
+// Light:   AW99703 frontlight, cool and warm, over I2C1 (`aw99703`)
 // SDK:     SiFli / RT-Thread SDK (SCons)
 import { defineNativeModule } from "../../core/index.ts";
 import { createSifliBoardTarget } from "../../kits/sifli/index.ts";
@@ -28,6 +30,47 @@ export const sifliSf32lb57EpdGyd7n6Host = defineNativeModule({
     includeDirs: ["host"],
     linkerScripts: ["host/psram_code.lds"],
   },
+});
+
+/**
+ * Optional: the frontlight, the full refresh and a clock for JavaScript, the
+ * functions of `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/controls`.
+ */
+export const sifliSf32lb57EpdGyd7n6Controls = defineNativeModule({
+  id: "sifli-sf32lb57-epd-gyd7n6-controls",
+  root: import.meta.dir,
+  description: "Frontlight, full refresh and clock as globalThis.epaper",
+  depends: [sifliSf32lb57EpdGyd7n6Host],
+  sifli: { sources: ["modules/controls/epd_controls.c"], includeDirs: ["modules/controls"] },
+  hooks: { headers: ["epd_controls.h"], onGuestReady: "epd_controls_guest_ready" },
+});
+
+/**
+ * Optional: a track through the speaker, started at a given time, the functions of
+ * `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/speaker`. The application brings
+ * the track with a module of its own that calls `epd_speaker_set_track`.
+ */
+export const sifliSf32lb57EpdGyd7n6Speaker = defineNativeModule({
+  id: "sifli-sf32lb57-epd-gyd7n6-speaker",
+  root: import.meta.dir,
+  description: "ADPCM playback on the SDK's audio server as globalThis.epaperSpeaker",
+  sifli: {
+    sources: ["modules/speaker/epd_speaker.c"],
+    includeDirs: ["modules/speaker"],
+    projConf: [
+      "CONFIG_AUDIO=y",
+      "CONFIG_AUDIO_PATH_USING_HCPU=y",
+      "CONFIG_AUDIO_USING_AUDPROC=y",
+      "CONFIG_AUDIO_USING_MANAGER=y",
+      "CONFIG_AUDIO_SPEAKER_USING_CODEC=y",
+      "# CONFIG_AUDIO_BT_AUDIO is not set",
+      "CONFIG_BSP_ENABLE_AUD_PRC=y",
+      "CONFIG_BSP_AUDPRC_TX0_DMA=y",
+      "CONFIG_BSP_AUDPRC_RX0_DMA=y",
+      "CONFIG_BSP_ENABLE_AUD_CODEC=y",
+    ],
+  },
+  hooks: { headers: ["epd_speaker.h"], onGuestReady: "epd_speaker_guest_ready" },
 });
 
 const KCONFIG_PROJ = `config CUSTOM_MEM_MAP

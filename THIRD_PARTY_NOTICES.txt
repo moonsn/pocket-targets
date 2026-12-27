@@ -91,8 +91,9 @@ SPDX-FileCopyrightText: 2026 SiFli Technologies(Nanjing) Co., Ltd
 targets/sifli-sf32lb57-epd-gyd7n6/boards and targets/sifli-sf32lb57-epd-gyd7n6/peripherals
 ------------------------------------------------------------------------------------------
 Apache-2.0 (licenses/Apache-2.0.txt):
-  peripherals/epd_e0470a03/epd_timing.{h,c}, epd_pmic.{h,c} and
-  boards/sf32lb57-epd-gyd7n6/bsp_pinmux.c, bsp_lcd_tp.c: changed from
+  peripherals/epd_e0470a03/epd_timing.{h,c}, epd_pmic.{h,c},
+  peripherals/aw99703/aw99703.{h,c} (from bsp_frontlight.c) and
+  boards/sf32lb57-epd-gyd7n6/bsp_pinmux.c, bsp_lcd_tp.c, bsp_audio.c: changed from
     https://github.com/OpenSiFli/SiFli-EPD-Platform (commit 9ecfa95c)
   boards/sf32lb57-epd-gyd7n6/bsp_init.c, bsp_power.c, bsp_board.h, board.h,
   hcpu/rtconfig.py: unchanged from customer/boards/sf32lb57-epd_n16r16 of
@@ -102,6 +103,20 @@ SiFli SDK and are not in this repository.
 
 SPDX-FileCopyrightText: 2019-2022 SiFli Technologies(Nanjing) Co., Ltd
 SPDX-FileCopyrightText: 2026 SiFli Technologies(Nanjing) Co., Ltd
+
+examples/epaper-mv/fonts
+------------------------
+SIL Open Font License 1.1, cut to the characters in use:
+  title.ttf, label.ttf, note.ttf: Noto Sans SC at weight 800 (fonts/LICENSE-NotoSansSC.txt),
+    https://github.com/google/fonts/tree/main/ofl/notosanssc
+  brand.ttf, digits.ttf: Inter Display Bold (fonts/LICENSE-Inter.txt), from
+    PocketJS's assets/fonts, https://github.com/rsms/inter
+
+examples/epaper-mv/soundtrack/soundtrack.adpcm
+----------------------------------------------
+CC0 1.0. Music made for this example from recordings of VSCO 2 Community Edition,
+https://github.com/sgossner/VSCO-2-CE, by Versilian Studios; its upright piano was
+sampled by Simon Dalzell of Ivy Audio.
 
 targets/aic-d125-demo132/defconfig
 ----------------------------------

@@ -44,7 +44,7 @@ void BSP_PIN_Init(void)
     output_low(9);  /* Wi-Fi PDN */
     output_low(8);  /* Wi-Fi supply */
     output_low(10); /* SD1 card supply */
-    output_low(53); /* Frontlight */
+    output_low(53); /* Frontlight, until aw99703_set */
     output_low(54); /* Speaker amplifier */
     output_low(57); /* Microphone supply */
 #endif

@@ -4,10 +4,16 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { defineHostConfig, isHostTarget } from "@pocketjs/framework/host-config";
 import { stageSifliProject } from "../kits/sifli/index.ts";
+import { playTrack, stopTrack } from "../targets/sifli-sf32lb57-epd-gyd7n6/speaker.ts";
+import {
+  milliseconds, refreshPanel, setFrontlight,
+} from "../targets/sifli-sf32lb57-epd-gyd7n6/controls.ts";
 import {
   SIFLI_SF32LB57_EPD_GYD7N6_BOARD,
   sifliSf32lb57EpdGyd7n6,
+  sifliSf32lb57EpdGyd7n6Controls,
   sifliSf32lb57EpdGyd7n6Host,
+  sifliSf32lb57EpdGyd7n6Speaker,
 } from "../targets/sifli-sf32lb57-epd-gyd7n6/index.ts";
 
 const root = resolve(import.meta.dir, "..");
@@ -129,5 +135,62 @@ describe("SF32LB57 e-paper target", () => {
     const [width, height] = host.display.logicalViewports[0];
     const density = host.display.rasterDensity;
     expect([width * density, height * density]).toEqual(host.panel.primary);
+  });
+
+  test("its controls are an optional module", () => {
+    const composed = sifliSf32lb57EpdGyd7n6.compose({ modules: [sifliSf32lb57EpdGyd7n6Controls] });
+    const ids = (target: typeof composed) => target.modules.map((module) => module.id);
+    expect(ids(composed)).toContain("sifli-sf32lb57-epd-gyd7n6-controls");
+    expect(ids(sifliSf32lb57EpdGyd7n6)).not.toContain("sifli-sf32lb57-epd-gyd7n6-controls");
+  });
+
+  test("the control functions check their range and do nothing on other hosts", () => {
+    const host = globalThis as { epaper?: unknown };
+    expect(setFrontlight(50)).toBe(false);
+    expect(milliseconds()).toBeUndefined();
+    expect(() => refreshPanel()).not.toThrow();
+    const calls: unknown[] = [];
+    host.epaper = {
+      frontlight: (percent: number, tone: number) => { calls.push([percent, tone]); return true; },
+      refresh: () => { calls.push("refresh"); },
+      milliseconds: () => 1234,
+    };
+    try {
+      expect(setFrontlight(140.4, "warm")).toBe(true);
+      expect(setFrontlight(-3, "cool")).toBe(true);
+      setFrontlight(49.6);
+      refreshPanel();
+      expect(milliseconds()).toBe(1234);
+      expect(calls).toEqual([[100, 2], [0, 1], [50, 0], "refresh"]);
+    } finally {
+      delete host.epaper;
+    }
+  });
+
+  test("the speaker is an optional module that turns on the SDK's audio", () => {
+    const id = "sifli-sf32lb57-epd-gyd7n6-speaker";
+    const composed = sifliSf32lb57EpdGyd7n6.compose({ modules: [sifliSf32lb57EpdGyd7n6Speaker] });
+    const module = composed.modules.find((entry) => entry.id === id);
+    expect(module?.sifli?.projConf).toContain("CONFIG_AUDIO=y");
+    expect(sifliSf32lb57EpdGyd7n6.modules.some((entry) => entry.id === id)).toBe(false);
+  });
+
+  test("the speaker functions keep to their range and do nothing on other hosts", () => {
+    const host = globalThis as { epaperSpeaker?: unknown };
+    expect(playTrack(1000)).toBe(false);
+    expect(() => stopTrack()).not.toThrow();
+    const calls: unknown[] = [];
+    host.epaperSpeaker = {
+      play: (at: number, volume: number) => { calls.push([at, volume]); return true; },
+      stop: () => { calls.push("stop"); },
+    };
+    try {
+      expect(playTrack(1000.4)).toBe(true);
+      playTrack(-5, 99);
+      stopTrack();
+      expect(calls).toEqual([[1000, 10], [0, 15], "stop"]);
+    } finally {
+      delete host.epaperSpeaker;
+    }
   });
 });
