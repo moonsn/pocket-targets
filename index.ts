@@ -122,3 +122,15 @@ export {
 } from "./kits/nuvi/index.ts";
 export { m5stackCardputerZeroHdmi } from "./targets/m5stack-cardputer-zero/index.ts";
 export { garminNuvi250 } from "./targets/garmin-nuvi250/index.ts";
+export {
+  createNextUiTarget,
+  deployNextUiBuild,
+  parseNextUiDeployArgs,
+  stageNextUiProject,
+  type ComposeNextUiOptions,
+  type NextUiBoardSpec,
+  type NextUiHostTarget,
+  type ParsedNextUiDeployArgs,
+  type StagedNextUiProject,
+} from "./kits/nextui/index.ts";
+export { trimuiBrick } from "./targets/trimui-brick/index.ts";
