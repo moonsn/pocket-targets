@@ -134,7 +134,7 @@ shift of words, and the panel gets the pixels that differ.
 
 | Part | Where | Size |
 | --- | --- | --- |
-| Code of QuickJS and of the PocketJS engine | PSRAM, copied from flash at start (`host/psram_code.lds`) | 2.3 MB |
+| Code of QuickJS and of the PocketJS engine | PSRAM, copied from flash at start (`host/psram_code.lds`) | 2.4 MB |
 | Application package, when it has 4 MB or less | PSRAM, copied from flash at start | 4 MB reserved |
 | Panel state, page and the home colors of `epd_hold` | PSRAM | 2.4 MB |
 
