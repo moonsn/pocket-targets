@@ -47,7 +47,7 @@
 | StopWatch | `@pocketjs/targets/m5stack-stopwatch` | `m5stackStopwatch` | `m5stack-stopwatch` | 466×466 | — |
 | StickS3 | `@pocketjs/targets/m5stack-sticks3` | `m5stackStickS3` | `m5-sticks3` | 135×240 | `m5stackStickS3Peripherals` |
 | AtomS3 / AtomS3R | `@pocketjs/targets/m5stack-atoms3` | `m5stackAtomS3` | `m5stack-atoms3` | 128×128 | `m5stackAtomS3Peripherals` |
-| Sugarat 圆屏徽章 | `@pocketjs/targets/sugarat-esp32s3-round` | `sugaratRound` | `sugarat-esp32s3-round` | 360×360 | —（基础目标自带驱动：`battery`、`backlight`、`tone`、`power`、`imu`、`key`） |
+| Sugarat 圆屏徽章 | `@pocketjs/targets/sugarat-esp32s3-round` | `sugaratRound` | `sugarat-esp32s3-round` | 360×360 | `espIdfWifi`（`wifi`）、`espIdfPeer`（`peer`）；基础目标自带驱动：`battery`、`backlight`、`tone`、`power`、`imu`、`key` |
 | MosaicoX | `@pocketjs/targets/sifli-sf32lb57-mosaicox` | `sifliSf32lb57MosaicoX` | `sifli-sf32lb57-mosaicox` | 480×480 | — |
 | D125CxR-DEMO-V1.0 | `@pocketjs/targets/aic-d125-demo132` | `aicD125Demo132` | `aic-d125-demo132` | 512×300，密度 2 | — |
 | Kindle Paperwhite 5 | `@pocketjs/targets/kindle-kpw5` | `kindleKpw5` | `kindle-kpw5` | 618×824，密度 2 | `kindleKpw5Peripherals` |
@@ -443,8 +443,40 @@ const battery = useDriver(std.battery);          // @pocketjs/targets/drivers/ru
   `pocket check` 拒绝没有该实现的目标。
 - `provideJsDriver(iface, factory)` 在客户端用 JS 实现接口：可作为固件没有原生实现时的回退
   （桌面预览、模拟器），也可作为覆盖（基于 `io.i2c` / `io.uart` worker 资源的驱动、组合其他驱动）。
-- `drivers/std.ts` 定义了 `battery`、`backlight`、`tone`、`haptics`、`button`、`power` 和 `imu`。
+- `drivers/std.ts` 定义了 `battery`、`backlight`、`tone`、`haptics`、`button`、`power`、`imu`、`wifi` 和 `peer`。
   其他接口使用带命名空间的 id，例如 `sugarat.mic`（能力 `driver.sugarat.mic`，默认实例名 `mic`）。
+
+### Wi-Fi 与对端链路（ESP-IDF）
+
+`@pocketjs/targets/kits/esp-idf/net` 中的两个可选模块，把 ESP-IDF 板子连到网络上的一个程序：
+
+```ts
+// pocket.host.config.ts
+host: sugaratRound.compose({
+  modules: [
+    espIdfWifi({ ssid: process.env.POCKET_WIFI_SSID, password: process.env.POCKET_WIFI_PASSWORD }),
+    espIdfPeer({ url: "ws://192.168.1.20:8787/pad" }),
+  ],
+}),
+
+// 应用
+const relay = usePeer();                          // @pocketjs/targets/drivers/peer
+relay.onMessage((text) => …);
+relay.send(JSON.stringify({ x, y }));
+```
+
+- **对端由固件指定，应用不指定。** PocketJS 的 UI 侧没有网络模块，HTTP 和 MQTT 是 worker 资源。`peer` 是一条
+  设备链路，和串口一样；它连到哪里由构建决定。
+- `espIdfWifi` 在 ESP32-S3 上提供 `wifi`。开机时连接应用用 `connect(persist = true)` 保存的网络，没有则连接配置里
+  写的网络；失败后 1 s 重试，间隔翻倍到 16 s。保存的密码以明文存在 NVS 中，配置里的密码以明文写进固件。
+  默认关闭 modem sleep（`CONFIG_POCKET_WIFI_POWER_SAVE`）。
+- `espIdfPeer` 通过 WebSocket 提供 `peer`，只收发文本消息。某个网络接口拿到地址后打开链路，断开 2 s 后重新打开。
+  写 socket 的只有一个任务，`send` 只入队（64 条）；socket 设置了 `TCP_NODELAY`。`wss:` 用 ESP-IDF CA 证书包
+  校验服务器证书。
+- 收到的消息留在 provider 中，直到应用确认：每帧把未确认的消息作为一个文本值交给应用，`usePeer` 把每条消息只交付
+  一次，并在同一帧内确认。模块把 `CONFIG_POCKET_BRIDGE_TEXT_MAX` 提高到 4096，单条消息最长 4080 字节。
+
+[examples/sugarat-gamepad](./examples/sugarat-gamepad/) 通过一个 Bun 中继，把两块徽章用作浏览器游戏的手柄。
 
 ## 保留自己的原生工程（Bare 模式）
 
@@ -523,6 +555,7 @@ targets/<board>/
 tools/sync.ts              pocket-targets-sync 命令行
 examples/tab5-hello/       Tab5 最小触摸示例
 examples/sugarat-drivers/  Sugarat 圆屏徽章驱动接口示例（电池、背光、蜂鸣、按键）
+examples/sugarat-gamepad/  两块 Sugarat 徽章作为浏览器游戏手柄（Wi-Fi、对端链路、Bun 中继）
 examples/kindle-ink-studio/ Kindle Paperwhite 5 墨水屏创意工作室示例
 tests/                     bun test 测试
 ```
