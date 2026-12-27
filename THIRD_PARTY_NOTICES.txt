@@ -88,6 +88,21 @@ SiFli SDK are Apache-2.0.
 SPDX-FileCopyrightText: 2019-2022 SiFli Technologies(Nanjing) Co., Ltd
 SPDX-FileCopyrightText: 2026 SiFli Technologies(Nanjing) Co., Ltd
 
+targets/sifli-sf32lb57-epd-gyd7n6/boards and targets/sifli-sf32lb57-epd-gyd7n6/peripherals
+------------------------------------------------------------------------------------------
+Apache-2.0 (licenses/Apache-2.0.txt):
+  peripherals/epd_e0470a03/epd_timing.{h,c}, epd_pmic.{h,c} and
+  boards/sf32lb57-epd-gyd7n6/bsp_pinmux.c, bsp_lcd_tp.c: changed from
+    https://github.com/OpenSiFli/SiFli-EPD-Platform (commit 9ecfa95c)
+  boards/sf32lb57-epd-gyd7n6/bsp_init.c, bsp_power.c, bsp_board.h, board.h,
+  hcpu/rtconfig.py: unchanged from customer/boards/sf32lb57-epd_n16r16 of
+    https://github.com/OpenSiFli/SiFli-SDK
+The panel vendor's waveform table and its reader library are linked from the
+SiFli SDK and are not in this repository.
+
+SPDX-FileCopyrightText: 2019-2022 SiFli Technologies(Nanjing) Co., Ltd
+SPDX-FileCopyrightText: 2026 SiFli Technologies(Nanjing) Co., Ltd
+
 targets/aic-d125-demo132/defconfig
 ----------------------------------
 Derived from ArtInChip Luban-Lite 1.3.3 (commit 8e0607f7,

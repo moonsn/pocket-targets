@@ -64,6 +64,11 @@ export interface SifliBoardSpec {
   /** Base modules always included for this board (e.g. board power/panel helper). */
   readonly baseModules: readonly PocketNativeModule[];
   readonly defaultBaud?: number;
+  /**
+   * Link the bundle's images in EPIC's formats unless `compose()` says
+   * otherwise (default `true`). `false` for a host that draws in software.
+   */
+  readonly nativeTextures?: boolean;
 }
 
 export interface ComposeSifliOptions {
@@ -75,7 +80,7 @@ export interface ComposeSifliOptions {
   readonly host?: string;
   /** Optional linker section ordering file (`-Wl,--section-ordering-file=...`). */
   readonly linkerOrderFile?: string;
-  /** Link the bundle's images in EPIC's formats too (default `true`). */
+  /** Link the bundle's images in EPIC's formats too (default: the board's `nativeTextures`). */
   readonly nativeTextures?: boolean;
 }
 
@@ -502,6 +507,6 @@ export function createSifliBoardTarget(
     modules: [],
     projConf: [],
     host: spec.host,
-    nativeTextures: true,
+    nativeTextures: spec.nativeTextures ?? true,
   });
 }

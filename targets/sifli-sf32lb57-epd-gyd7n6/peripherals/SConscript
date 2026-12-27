@@ -1,0 +1,24 @@
+# Drivers the SDK does not ship. customer/peripherals/SConscript includes this
+# file because it sits beside the board search path.
+import os
+from building import *
+
+cwd = GetCurrentDir()
+flags = ' -Wall -Wextra -Werror'
+# The panel vendor's waveform table and its reader come with the SDK.
+wave = os.path.join(os.environ['SIFLI_SDK'], 'customer', 'peripherals', 'display',
+                    'epd_e0470a03', 'waveform')
+
+# The bootloader shares this board and runs without RT-Thread. Groups of the
+# same name share their flags, so these do not join the SDK's 'Drivers'. The
+# SDK keeps the list a call returns: append to another one.
+objs = []
+objs += DefineGroup('E0470A03', Glob('epd_e0470a03/*.c'),
+                    depend=['BSP_USING_RTTHREAD', 'EPD_E0470A03'],
+                    CPPPATH=[os.path.join(cwd, 'epd_e0470a03'), wave],
+                    LIBS=[GroupLibName('epd_waveform_bin_reader')], LIBPATH=[wave],
+                    LOCAL_CCFLAGS=flags + ' -O2 -Wa,-I' + wave)
+objs += DefineGroup('FT5446', Glob('ft5446/*.c'),
+                    depend=['BSP_USING_RTTHREAD', 'TOUCH_FT5446'], LOCAL_CCFLAGS=flags)
+
+Return('objs')
