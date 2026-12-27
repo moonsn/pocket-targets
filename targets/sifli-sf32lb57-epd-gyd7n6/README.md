@@ -113,9 +113,9 @@ that of the rectangles around its changes:
   nodes stopped the frames for 2 s, with the engines still running from flash.
 - White blocks that were white before cost little: they are not converted again.
 - Content that only moves is not drawn again. The list of `examples/epaper-mv`
-  is redrawn every 50 to 58 ms on average while a finger drags it, 17 to 20
+  is redrawn every 50 to 60 ms on average while a finger drags it, 17 to 20
   times a second; the longest time between two redraws in a drag was 60 to
-  170 ms. Drawing all of it took 110 to 140 ms. JavaScript takes about 11 ms of
+  190 ms. Drawing all of it took 110 to 140 ms. JavaScript takes about 11 ms of
   each redraw.
 
 ### Content that moves
@@ -137,7 +137,7 @@ shift of words, and the panel gets the pixels that differ.
 
 | Part | Where | Size |
 | --- | --- | --- |
-| Code of QuickJS and of the PocketJS engine | PSRAM, copied from flash at start (`host/psram_code.lds`) | 2.3 MB |
+| Code of QuickJS and of the PocketJS engine | PSRAM, copied from flash at start (`host/psram_code.lds`) | 2.4 MB |
 | Application package, when it has 4 MB or less | PSRAM, copied from flash at start | 4 MB reserved |
 | Panel state, page and the home colors of `epd_hold` | PSRAM | 2.4 MB |
 
