@@ -102,6 +102,11 @@ static inline unsigned epd_block_row_count(unsigned block_row) {
 unsigned epd_stream_write(unsigned block_column, unsigned block_row, const uint32_t *fast,
                           const uint8_t *gray, bool converge, unsigned delay);
 
+/* May the block hold pixels at rest between the rails? If not, and without
+ * `converge`, `gray` is not read and may be NULL. The caller then knows from its
+ * own pixels whether the block wants gray. */
+bool epd_stream_has_gray(unsigned block_column, unsigned block_row);
+
 /* Send only the pixels of `change`, in the format of `fast`, to the rails `fast`
  * names. None of them may rest between the rails or converge. */
 void epd_stream_send(unsigned block_column, unsigned block_row, const uint32_t *change,

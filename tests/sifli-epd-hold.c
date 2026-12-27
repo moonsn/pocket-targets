@@ -43,7 +43,7 @@ uint32_t epd_port_mask(void) { return 0; }
 void epd_port_unmask(uint32_t level) { (void)level; }
 void epd_port_lock(void) {}
 void epd_port_unlock(void) {}
-void epd_port_clean(const uint8_t *data, size_t stride, unsigned rows) {
+void epd_port_clean(const uint8_t *data, size_t stride, uint32_t rows) {
   (void)data;
   (void)stride;
   (void)rows;
@@ -101,7 +101,7 @@ static void frame(void) {
     (void)epd_stream_write(column, row, fast, gray, false, 0);
     if (holding[block] && epd_hold_release(&hold[block], rows, change, fast, tick(), &holding[block]))
       epd_stream_send(column, row, change, fast);
-    epd_hold_settle(&hold[block], rows, tick());
+    (void)epd_hold_settle(&hold[block], rows, tick());
   }
   ++frames_drawn;
   app_ms = frames_drawn * 1000.0 / 60.0 + frames_drawn * 7u % 5u;

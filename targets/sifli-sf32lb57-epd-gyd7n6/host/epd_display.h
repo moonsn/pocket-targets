@@ -33,6 +33,9 @@ typedef struct {
   uint32_t blocks;       /* 32x32 blocks converted */
   uint32_t tone_cycles;  /* DWT cycles in the conversion, wrapping */
   uint32_t write_cycles; /* and in the streaming core */
+  uint32_t moves;        /* frames that moved content */
+  uint32_t moved;        /* blocks sent after a move, without being drawn */
+  uint32_t move_cycles;  /* and the cycles for them outside the streaming core */
   uint32_t waiting;      /* blocks that are not at their gray */
   uint32_t batches;      /* convergence batches */
 } epd_display_stats;

@@ -1,5 +1,6 @@
 /* Host test of targets/sifli-sf32lb57-epd-gyd7n6/host/epd_tone.c: every pixel
  * of random blocks against the rules, one pixel at a time. */
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -46,14 +47,35 @@ static uint8_t strip[STRIDE * EPD_TONE_SIDE];
 static uint32_t fast[EPD_TONE_SIDE], area[EPD_TONE_SIDE];
 static uint8_t gray[EPD_TONE_SIDE * EPD_TONE_SIDE + 4u];
 
+/* The first and last gray that an area shows as a pattern. */
+static unsigned least_split = 256, most_split;
+static void find_split(void) {
+  for (unsigned value = 0; value < 256u; ++value) {
+    unsigned white = 0;
+    for (unsigned at = 0; at < 64u; ++at)
+      white += rail_of(value, EPD_TONE_AREA, at % 8u, at / 8u);
+    if (white == 0u || white == 64u)
+      continue;
+    most_split = value;
+    if (least_split == 256u)
+      least_split = value;
+  }
+}
+
 static void check(unsigned width) {
   memset(gray, 0xa5, sizeof(gray));
-  epd_tone_block(strip, STRIDE, width, fast, gray, area);
+  const unsigned flags = epd_tone_rails(strip, STRIDE, width, fast, area);
+  unsigned expected = 0;
+  epd_tone_levels(strip, STRIDE, width, gray);
   for (unsigned y = 0; y < EPD_TONE_SIDE; ++y)
     for (unsigned x = 0; x < width; ++x) {
       const uint8_t *const at = strip + y * STRIDE + 2u * x;
       const unsigned row = width - 1u - x;
       const unsigned level = level_of(at[0]), rail = rail_of(at[0], at[1], x, y);
+      if (level > 0u && level < 15u)
+        expected |= at[1] == EPD_TONE_AREA ? EPD_TONE_AREA_GRAY : EPD_TONE_INK_GRAY;
+      if (at[1] == EPD_TONE_AREA && at[0] >= least_split && at[0] <= most_split)
+        expected |= EPD_TONE_DITHER;
       if (gray[row * EPD_TONE_SIDE + y] != level)
         FAIL("(%u,%u) gray %u class %u: level %u, wanted %u", x, y, at[0], at[1],
              gray[row * EPD_TONE_SIDE + y], level);
@@ -63,6 +85,8 @@ static void check(unsigned width) {
       if ((area[row] >> y & 1u) != (at[1] == EPD_TONE_AREA))
         FAIL("(%u,%u) class %u: area %u", x, y, at[1], (unsigned)(area[row] >> y & 1u));
     }
+  if (flags != expected)
+    FAIL("flags %u, wanted %u", flags, expected);
   for (size_t i = width * EPD_TONE_SIDE; i < sizeof(gray); ++i)
     if (gray[i] != 0xa5)
       FAIL("byte %zu after %u columns was written", i, width);
@@ -70,6 +94,7 @@ static void check(unsigned width) {
 
 int main(void) {
   epd_tone_init();
+  find_split();
   /* The levels are ends of the scale: a pixel at a rail's gray is on it. */
   for (unsigned class = 0; class < 4u; ++class)
     for (unsigned value = 0; value < 256u; ++value) {

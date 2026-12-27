@@ -30,6 +30,7 @@ typedef struct {
   uint32_t refreshes;
   uint32_t interrupt_cycles_max; /* DWT cycles of one frame interrupt */
   uint32_t retire_cycles_max;
+  uint32_t retire_cycles; /* in total, wrapping */
   uint32_t period_cycles; /* between the last two frame ends of a scan */
   uint32_t power_up_cycles; /* the last time the rails came up */
 } epd_panel_stats;

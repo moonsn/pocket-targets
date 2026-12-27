@@ -39,7 +39,6 @@ static uint32_t target_plane[EPD_HEIGHT * EPD_BLOCK_COLUMNS];
 /* The panel vendor's fast black and white waveform. */
 static const epd_stream_wave wave = {.black = 12, .white = 14, .pre = 2, .delay_max = 4};
 
-struct rt_mutex epd_port_mutex;
 static struct rt_semaphore wake;
 static LCDC_HandleTypeDef lcdc = {.Instance = hwp_lcdc1};
 static epd_panel_config config;
@@ -378,6 +377,7 @@ static void engine(void *parameter) {
       const uint32_t started = HAL_DBG_DWT_GetCycles();
       remain = epd_stream_retire(RETIRE_BLOCKS);
       const uint32_t cycles = HAL_DBG_DWT_GetCycles() - started;
+      stats.retire_cycles += cycles;
       if (cycles > stats.retire_cycles_max)
         stats.retire_cycles_max = cycles;
     }
@@ -434,7 +434,6 @@ bool epd_panel_start(const epd_panel_config *with) {
     return false;
   config = *with;
   HAL_DBG_DWT_Init();
-  rt_mutex_init(&epd_port_mutex, "epd", RT_IPC_FLAG_PRIO);
   rt_sem_init(&wake, "epd", 0, RT_IPC_FLAG_FIFO);
   if (!epd_waveform_init() || !prepare_converge()) {
     LOG_E("no waveform");

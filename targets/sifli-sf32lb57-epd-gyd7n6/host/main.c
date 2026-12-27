@@ -7,6 +7,7 @@
 
 #include "bf0_hal.h"
 #include "board.h"
+#include "mem_section.h"
 #include "pocket/sifli.h"
 #include "pocket_modules_gen.h"
 #include "pocket_profile.h"
@@ -64,6 +65,10 @@ bool sifli_epd_register_input(const pocket_input_source_v1 *vtable, void *contex
     }                                                                                              \
   } while (0)
 
+/* Glyphs and images are drawn from the package. PSRAM reads three times as fast
+ * as flash; a larger package stays in flash. */
+L2_NON_RET_BSS_SECT(package, ALIGN(32) static uint8_t package_copy[4u << 20]);
+
 /* Microseconds from the RT-Thread tick, widened across its wraps. */
 static uint64_t now_us(void) {
   static rt_tick_t last;
@@ -119,7 +124,18 @@ static int run(void) {
   }
 }
 
+/* The engines run from PSRAM: see psram_code.lds. */
+static void copy_code(void) {
+  extern const uint8_t __psram_code_start__[], __psram_code_end__[], __psram_code_load__[];
+  extern uint32_t __psram_code_space__[];
+  const size_t size = (size_t)(__psram_code_end__ - __psram_code_start__);
+  memcpy(__psram_code_space__, __psram_code_load__, size);
+  SCB_CleanDCache_by_Addr(__psram_code_space__, (int32_t)size);
+  SCB_InvalidateICache();
+}
+
 int main(void) {
+  copy_code();
   HAL_DBG_DWT_Init();
   rt_uint8_t priority = RT_THREAD_PRIORITY_MAX - 4;
   rt_thread_control(rt_thread_self(), RT_THREAD_CTRL_CHANGE_PRIORITY, &priority);
@@ -166,6 +182,10 @@ int main(void) {
 
   static pocket_sifli_package package;
   package = (pocket_sifli_package){pocketjs_app_data, pocketjs_app_size};
+  if (package.size <= sizeof(package_copy)) {
+    memcpy(package_copy, package.data, package.size);
+    package.data = package_copy;
+  }
   CHECK(pocket_runtime_add_display(runtime, epd_display_vtable(), NULL,
                                    POCKET_RENDERER_SOFTWARE));
   CHECK(pocket_runtime_set_package_source(runtime, pocket_sifli_package_vtable(), &package));

@@ -50,6 +50,9 @@ once per change.
 - The state buffer (831744 bytes) is in PSRAM, one target bit per pixel (103968
   bytes) in SRAM. Code of the interrupt and of `epd_stream_write` runs from
   SRAM.
+- The thread that draws and the one that retires bytes exclude each other with
+  RT-Thread's scheduler lock, for one block or for up to 8 at a time. Interrupts
+  stay on.
 
 `tests/sifli-epd-stream.c` runs the core against a simulated panel that reads
 the buffer at the worst moments and records what every pixel was driven with.
@@ -64,8 +67,9 @@ the buffer at the worst moments and records what every pixel was driven with.
 | PTM1 core 0 | Starts LCDC1, generates SPV |
 | PTM1 core 1 | Generates XLE, 0.83 µs wide, from gate line 4 |
 
-Measured on the board at 240 MHz: the frame interrupt takes at most 45 µs, one
-call of the retire pass at most 4.7 ms, and writing a 32×32 block 44 µs on
+Measured on the board at 240 MHz: the frame interrupt takes at most 45 µs, or
+80 µs while a list is dragged and other interrupts come between; one call of the
+retire pass takes at most 3.8 ms, and writing a 32×32 block 44 µs on
 average in an animation.
 
 ## Power

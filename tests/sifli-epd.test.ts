@@ -21,6 +21,7 @@ describe.skipIf(!cc)("SF32LB57 e-paper C code on the host", () => {
   const stream = join(dir, "stream");
   const tone = join(dir, "tone");
   const hold = join(dir, "hold");
+  const page = join(dir, "page");
 
   const compile = (args: string[], out: string) => {
     const run = Bun.spawnSync(
@@ -53,6 +54,14 @@ describe.skipIf(!cc)("SF32LB57 e-paper C code on the host", () => {
       ],
       hold,
     );
+    compile(
+      [
+        "-DEPD_TONE_TEST", "-I", join(board, "host"),
+        join(board, "host/epd_page.c"), join(board, "host/epd_tone.c"),
+        join(root, "tests/sifli-epd-page.c"),
+      ],
+      page,
+    );
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -77,6 +86,11 @@ describe.skipIf(!cc)("SF32LB57 e-paper C code on the host", () => {
 
   test("a moving shape keeps its color on its way and where it turns around", () => {
     const run = Bun.spawnSync([hold], { stdout: "pipe", stderr: "pipe" });
+    expect(run.exitCode, run.stdout.toString() + run.stderr.toString()).toBe(0);
+  });
+
+  test("content that moves is what the application would draw at its new place", () => {
+    const run = Bun.spawnSync([page], { stdout: "pipe", stderr: "pipe" });
     expect(run.exitCode, run.stdout.toString() + run.stderr.toString()).toBe(0);
   });
 

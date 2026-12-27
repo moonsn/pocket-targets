@@ -24,8 +24,9 @@ export const sifliSf32lb57EpdGyd7n6Host = defineNativeModule({
   root: import.meta.dir,
   description: "E0470A03 e-paper display output: tone mapping, grayscale convergence, full refresh",
   sifli: {
-    sources: ["host/epd_display.c", "host/epd_hold.c", "host/epd_tone.c"],
+    sources: ["host/epd_display.c", "host/epd_hold.c", "host/epd_page.c", "host/epd_tone.c"],
     includeDirs: ["host"],
+    linkerScripts: ["host/psram_code.lds"],
   },
 });
 

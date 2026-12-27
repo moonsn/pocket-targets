@@ -14,7 +14,9 @@
  * dark after half of its drive, and by three on white, which starts late and
  * makes a shape shorter by as much.
  *
- * Only area colors are held: the strokes of text are too narrow to grow.
+ * Only area colors are held: the strokes of text are too narrow to grow. Text
+ * has no time of its own either: it is at home when its block has not changed
+ * for 0.64 s.
  *
  * Works on the blocks of epd_tone.h: up to 32 rows of 32 pixels, one word each.
  * One thread. */
@@ -35,12 +37,14 @@
 #define EPD_HOLD_VISIT_TICKS 6u  /* 2 frames: a shorter visit ends at once */
 #define EPD_HOLD_HOME_TICKS 160u /* a rail kept this long is home */
 
-typedef struct {
+typedef struct __attribute__((aligned(32))) {
   uint32_t shown[EPD_HOLD_SIDE]; /* the rail each pixel was sent to; 1 is white */
   uint32_t home[EPD_HOLD_SIDE];
   uint32_t solid[EPD_HOLD_SIDE]; /* an area color was part of the visit */
   uint32_t held[EPD_HOLD_SIDE];  /* the shape is gone, the visit goes on */
-  uint8_t since[EPD_HOLD_SIDE * EPD_HOLD_SIDE]; /* begin of the visit */
+  uint32_t changed;              /* the last tick a pixel was sent */
+  /* Begin of the visit, for pixels that are away from home and solid. */
+  uint8_t since[EPD_HOLD_SIDE * EPD_HOLD_SIDE] __attribute__((aligned(32)));
 } epd_hold_block;
 
 /* Every pixel is at home on white. */
@@ -58,6 +62,6 @@ bool epd_hold_draw(epd_hold_block *block, unsigned rows, uint32_t fast[EPD_HOLD_
 bool epd_hold_release(epd_hold_block *block, unsigned rows, uint32_t change[EPD_HOLD_SIDE],
                       uint32_t fast[EPD_HOLD_SIDE], uint32_t tick, bool *holding);
 
-/* Move home the rails that are old enough. Call for every block at least once in
- * 64 ticks. */
-void epd_hold_settle(epd_hold_block *block, unsigned rows, uint32_t tick);
+/* Move home the rails that are old enough. Call it at least once in 64 ticks for
+ * every block that was drawn, until it returns false: every pixel is at home. */
+bool epd_hold_settle(epd_hold_block *block, unsigned rows, uint32_t tick);

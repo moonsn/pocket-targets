@@ -373,7 +373,7 @@ static void land(unsigned x, unsigned y) {
   }
 }
 
-void epd_port_clean(const uint8_t *data, size_t stride, unsigned rows) {
+void epd_port_clean(const uint8_t *data, size_t stride, uint32_t rows) {
   const size_t offset = (size_t)(data - state);
   const unsigned x0 = (unsigned)(offset % EPD_WIDTH), y0 = (unsigned)(offset / EPD_WIDTH);
   if (stride != EPD_WIDTH)
@@ -381,13 +381,13 @@ void epd_port_clean(const uint8_t *data, size_t stride, unsigned rows) {
   if (x0 >= W || y0 >= H)
     return;
   /* Lines the cache evicts early land before the preemption. */
-  for (unsigned y = y0; y < y0 + rows && y < H; ++y)
-    if (chance(cfg.evict))
+  for (unsigned y = y0; y < y0 + 32u && y < H; ++y)
+    if ((rows >> (y - y0) & 1u) != 0u && chance(cfg.evict))
       for (unsigned x = x0; x < x0 + 32u; ++x)
         land(x, y);
   pass(below(3) + preemption());
-  for (unsigned y = y0; y < y0 + rows && y < H; ++y)
-    for (unsigned x = x0; x < x0 + 32u; ++x)
+  for (unsigned y = y0; y < y0 + 32u && y < H; ++y)
+    for (unsigned x = x0; (rows >> (y - y0) & 1u) != 0u && x < x0 + 32u; ++x)
       land(x, y);
   pass(preemption());
 }
@@ -420,10 +420,15 @@ static unsigned write_block(unsigned column, unsigned row, bool converge) {
     in_op = false;
     pass(below(300));
   }
+  /* A block without grays at rest needs none from the caller. */
+  const bool bare = !converge && !epd_stream_has_gray(column, row) && chance(0.5);
   in_op = true;
-  const unsigned result = epd_stream_write(column, row, fast, gray, converge,
-                                           cfg.delays ? below(wave.delay_max + 1u) : 0u);
+  unsigned result = epd_stream_write(column, row, fast, bare ? NULL : gray, converge,
+                                     cfg.delays ? below(wave.delay_max + 1u) : 0u);
   in_op = false;
+  for (unsigned i = 0; bare && i < rows * 32u; ++i)
+    if (gray[i] > 0u && gray[i] < 15u)
+      result |= EPD_WANTS_GRAY;
   return result;
 }
 

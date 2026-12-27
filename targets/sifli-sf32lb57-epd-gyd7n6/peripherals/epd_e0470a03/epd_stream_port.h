@@ -13,9 +13,9 @@ uint32_t epd_port_mask(void);
 void epd_port_unmask(uint32_t level);
 void epd_port_lock(void);
 void epd_port_unlock(void);
-/* Make `rows` runs of 32 bytes, `stride` bytes apart, visible to the
- * controller. */
-void epd_port_clean(const uint8_t *data, size_t stride, unsigned rows);
+/* Make runs of 32 bytes visible to the controller. Bit r of `rows` is the run
+ * r * `stride` bytes after `data`. */
+void epd_port_clean(const uint8_t *data, size_t stride, uint32_t rows);
 void epd_port_clean_all(const uint8_t *data, size_t size);
 /* Ask the scan thread for epd_stream_begin. */
 void epd_port_start(void);
@@ -34,19 +34,20 @@ void epd_port_batch(uint32_t first_frame);
 /* Code of the frame interrupt and of the per-pixel loops runs from SRAM. */
 #define EPD_FRAME_CODE(name) L1_RET_CODE_SECT(epd_stream, name)
 
-extern struct rt_mutex epd_port_mutex;
 void epd_port_start(void);
 
 static inline uint32_t epd_port_mask(void) { return (uint32_t)rt_hw_interrupt_disable(); }
 static inline void epd_port_unmask(uint32_t level) { rt_hw_interrupt_enable((rt_base_t)level); }
-static inline void epd_port_lock(void) { rt_mutex_take(&epd_port_mutex, RT_WAITING_FOREVER); }
-static inline void epd_port_unlock(void) { rt_mutex_release(&epd_port_mutex); }
+/* Both threads run on one core and hold the lock for less than 0.2 ms. A mutex
+ * would take longer than the shorter ones of the writes. */
+static inline void epd_port_lock(void) { rt_enter_critical(); }
+static inline void epd_port_unlock(void) { rt_exit_critical(); }
 
-static inline void epd_port_clean(const uint8_t *data, size_t stride, unsigned rows) {
+static inline void epd_port_clean(const uint8_t *data, size_t stride, uint32_t rows) {
   /* The state buffer is 64-byte aligned and a run is one cache line. */
   __DSB();
-  for (unsigned row = 0; row < rows; ++row, data += stride)
-    SCB->DCCMVAC = (uint32_t)data;
+  for (; rows != 0u; rows &= rows - 1u)
+    SCB->DCCMVAC = (uint32_t)(data + (unsigned)__builtin_ctz(rows) * stride);
   __DSB();
 }
 

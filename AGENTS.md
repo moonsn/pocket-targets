@@ -234,6 +234,7 @@ build is expected.
 | SiFli staging, SCons, sftool | `kits/sifli/adapter.ts`, `flash.ts` |
 | SF32LB57 e-paper: streaming core, scan, waveforms, PMIC | `targets/sifli-sf32lb57-epd-gyd7n6/peripherals/epd_e0470a03/`; scenarios in `tests/sifli-epd-stream.c` |
 | SF32LB57 e-paper: what a pixel shows while it changes, moving shapes, convergence and refresh policy | `targets/sifli-sf32lb57-epd-gyd7n6/host/epd_tone.c`, `epd_hold.c`, `epd_display.c`; rules in `tests/sifli-epd-tone.c`, `sifli-epd-hold.c` |
+| SF32LB57 e-paper: scrolled content, code that runs from PSRAM | `targets/sifli-sf32lb57-epd-gyd7n6/host/epd_page.c`, `psram_code.lds`; scenarios in `tests/sifli-epd-page.c` |
 | ArtInChip Luban-Lite staging, SCons, upgcmd | `kits/aic/adapter.ts`, `flash.ts` |
 | Kindle Linux E-Ink staging, C runtime, Zig CC + Cargo, SSH deploy | `kits/kindle/adapter.ts`, `flash.ts`, `runtime/` |
 | Kindle refresh policy (what, when, which waveform) | `kits/kindle/runtime/src/eink_planner.{h,c}`; scenarios in `tests/kindle-eink-planner.c` |
