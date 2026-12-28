@@ -11,9 +11,12 @@ content that has been still for a second settles on its 16-level gray.
 | Display | E0470A03, 684×1216 portrait, 16 grays, TPS65185 supply |
 | Logical viewport | 342×608 at density 2 |
 | Input | FT5446 touch (one contact), KEY1 as `POCKET_BTN_CROSS` |
+| Light | AW99703 frontlight, one string of cool and one of warm LEDs |
 | Cadence | 60 or 30 Hz |
 | Host ID | `sifli-sf32lb57-epd-gyd7n6` |
 | Export | `sifliSf32lb57EpdGyd7n6` from `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6` |
+| Sound | NS4150B amplifier on the SoC's DAC |
+| Optional modules | `sifliSf32lb57EpdGyd7n6Controls`: frontlight, full refresh and a clock for JavaScript. `sifliSf32lb57EpdGyd7n6Speaker`: a track through the speaker |
 
 ## Build and flash
 
@@ -97,7 +100,7 @@ per 141 ms removes the difference.
 
 ### What a frame can change
 
-Measured with a film and a list of text at 240 MHz: a frame takes 3 to 5 ms when
+Measured with `examples/epaper-mv` at 240 MHz: a frame takes 3 to 5 ms when
 nothing changes, and about 0.2 ms for each 32×32 block of text that is drawn.
 60 Hz leaves room for about 60 blocks. The runtime covers a frame's changes with at
 most 8 rectangles, and two that touch become one. So the cost of a frame is
@@ -109,8 +112,8 @@ that of the rectangles around its changes:
 - Create nodes at the start and show them with their opacity. Creating 627
   nodes stopped the frames for 2 s, with the engines still running from flash.
 - White blocks that were white before cost little: they are not converted again.
-- Content that only moves is not drawn again. A list with 5 rows of two short
-  lines is redrawn every 50 to 60 ms on average while a finger drags it, 17 to 20
+- Content that only moves is not drawn again. The list of `examples/epaper-mv`
+  is redrawn every 50 to 60 ms on average while a finger drags it, 17 to 20
   times a second; the longest time between two redraws in a drag was 60 to
   190 ms. Drawing all of it took 110 to 140 ms. JavaScript takes about 11 ms of
   each redraw.
@@ -141,6 +144,49 @@ shift of words, and the panel gets the pixels that differ.
 PSRAM fills a cache line in about 50 cycles and flash in about 190. With the
 code in flash, a drag of the list took 82 ms per redraw instead of 70.
 
+## Frontlight
+
+The light is off until something sets it. From JavaScript:
+
+```ts
+// pocket.host.config.ts
+host: sifliSf32lb57EpdGyd7n6.compose({ modules: [sifliSf32lb57EpdGyd7n6Controls] }),
+
+// app.tsx
+import { setFrontlight } from "@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/controls";
+setFrontlight(60, "warm"); // 0 to 100; "mixed" (default), "cool" or "warm"
+```
+
+Native modules call `aw99703_set` (`aw99703.h`). The AW99703 is at address 0x36
+of I2C1, which it shares with the TPS65185; pin 53 enables it. The driver sets
+20 mA full scale for each string, a 10 µH boost inductor and 11-bit brightness
+over I2C on a gamma 2.2 curve of which 100% is half the range. With both strings
+each gets 54%. A brightness change is two register writes.
+
+`refreshPanel()` asks for a full refresh. `milliseconds()` is the time since
+power-on: after a stall of more than 0.5 s the host drops the frames it is late
+for, and an application that keeps time with music has to skip them too.
+
+## Speaker
+
+`sifliSf32lb57EpdGyd7n6Speaker` turns on the SDK's audio server and plays one
+track, mono IMA ADPCM without headers. An application brings it with a module of
+its own that calls `epd_speaker_set_track` (`examples/epaper-mv/soundtrack/`), and
+starts it from JavaScript at a time of `milliseconds()`:
+
+```ts
+import { playTrack, stopTrack } from "@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/speaker";
+playTrack(milliseconds()! + 1000, 10); // volume 0 to 15
+```
+
+A thread above the one that draws keeps 0.2 s in the SDK's cache, so sound does
+not stop when a frame is late. It writes silence until the given time. In
+`examples/epaper-mv`, `epd_speaker_position` reported the track at most 3 ms away
+from it; that counts what the SDK has taken, plus 20 ms for its DMA buffers, and
+is not a measurement of the sound. Pin 54 enables the amplifier, which takes
+120 ms to start and is off when nothing plays. The audio server and the module
+add about 60 KB to the firmware.
+
 ## Native modules
 
 A module that lists `sifliSf32lb57EpdGyd7n6Host` in `depends` can include
@@ -153,6 +199,7 @@ A module that lists `sifliSf32lb57EpdGyd7n6Host` in `depends` can include
 | --- | --- |
 | `peripherals/epd_e0470a03/` | Panel driver without PocketJS: [README](./peripherals/epd_e0470a03/README.md) |
 | `peripherals/ft5446/` | FT5446 driver for the SDK's touch device |
+| `peripherals/aw99703/` | Frontlight driver, changed from `bsp_frontlight.c` of [SiFli-EPD-Platform](https://github.com/OpenSiFli/SiFli-EPD-Platform) at 9ecfa95c, Apache-2.0 |
 | `boards/sf32lb57-epd-gyd7n6/` | SDK board package: pins, power, clocks, partitions |
 | `host/epd_tone.{h,c}` | `Gray8Class` to black/white and 16 grays |
 | `host/epd_hold.{h,c}` | Lets the ink settle behind moving shapes |
@@ -161,12 +208,15 @@ A module that lists `sifliSf32lb57EpdGyd7n6Host` in `depends` can include
 | `host/epd_display.{h,c}` | PocketJS display output: strips, moves, convergence, full refresh |
 | `host/main.c` | Firmware entry |
 | `host/psram_code.lds` | Linker script fragment: the engines run from PSRAM |
+| `modules/controls/`, `controls.ts` | Frontlight, full refresh and clock for JavaScript |
+| `modules/speaker/`, `speaker.ts` | The speaker for JavaScript |
+| `boards/sf32lb57-epd-gyd7n6/bsp_audio.c` | Amplifier, changed from `bsp_audio.c` of SiFli-EPD-Platform at 9ecfa95c, Apache-2.0 |
 | `proj.conf` | SDK and PocketJS options |
 
 ## Limits
 
-- Not supported: the three keys on the ADC, frontlight, audio, Wi-Fi, SD card
-  and battery readings. Their supplies stay off.
+- Not supported: the three keys on the ADC, microphone, Wi-Fi, SD card and battery
+  readings. Their supplies stay off.
 - A pixel that blinks faster than 0.64 s has no settled home color, and
   `epd_hold` treats it by the last one it had. Where text stood before, its
   strokes may stay up to three frames longer than the pixels around them. Keep

@@ -38,6 +38,23 @@ config EPD_VCOM_MV
 
 endif
 
+config FRONTLIGHT_AW99703
+    bool "AW99703 frontlight with cool and warm LEDs"
+    default y
+    depends on EPD_E0470A03
+
+if FRONTLIGHT_AW99703
+
+config FRONTLIGHT_I2C_DEVICE_NAME
+    string
+    default "i2c1"
+
+config FRONTLIGHT_ENABLE_PIN
+    int
+    default 53
+
+endif
+
 config TOUCH_FT5446
     bool "FT5446 touch controller"
     default y

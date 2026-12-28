@@ -27,7 +27,7 @@
 | [Sugarat 圆屏徽章](./targets/sugarat-esp32s3-round/)（SDGOODS ESP32-S3） | ESP32-S3R8 | 1.85" 360×360 圆形 ST77916 QSPI LCD，TE 同步 | 触摸、按键（驱动实例 `key`） | ✅ 默认 | ✅ | ESP-IDF |
 | [M5Stack AtomS3 / AtomS3R](./targets/m5stack-atoms3/) | ESP32-S3，不使用 PSRAM | 0.85" 128×128 IPS | 屏幕按键（需外设模块） | — | ✅ 仅 AOT | ESP-IDF |
 | [SiFli SF32LB57 MosaicoX](./targets/sifli-sf32lb57-mosaicox/) | SF32LB57 | 480×480 AMOLED，EPIC GPU | 触摸、KEY1 | ✅ 仅 JS | — | SiFli SDK（SCons） |
-| [SiFli SF32LB57 墨水屏](./targets/sifli-sf32lb57-epd-gyd7n6/) | SF32LB57 | 4.7" 684×1216 E0470A03 墨水屏，16 级灰阶，85 Hz 扫描，按 342×608 以 2× 绘制，软件渲染 | 触摸、KEY1 | ✅ 仅 JS（[需要 PocketJS 源码检出](./targets/sifli-sf32lb57-epd-gyd7n6/README.md#build-and-flash)） | — | SiFli SDK（SCons） |
+| [SiFli SF32LB57 墨水屏](./targets/sifli-sf32lb57-epd-gyd7n6/) | SF32LB57 | 4.7" 684×1216 E0470A03 墨水屏，16 级灰阶，85 Hz 扫描，按 342×608 以 2× 绘制，软件渲染 | 触摸、KEY1、前光、扬声器 | ✅ 仅 JS（[需要 PocketJS 源码检出](./targets/sifli-sf32lb57-epd-gyd7n6/README.md#build-and-flash)） | — | SiFli SDK（SCons） |
 | [ArtInChip D125CxR-DEMO-V1.0](./targets/aic-d125-demo132/) | D125EDS | 7" 1024×600 MIPI-DSI（`ek79007ad`），按 2× 绘制为 512×300，GE2D GPU | 5 点触摸（GT911） | ✅ 仅 JS | — | Luban-Lite（SCons） |
 | [Amazon Kindle Paperwhite 5](./targets/kindle-kpw5/) | MediaTek MT8110 | 6.8" 1236×1648 300 PPI Carta 1200 墨水屏（`hwtcon_v2`），按 2× 绘制为 618×824 | 5 点触摸（`pt_mt`）、电源键 | ✅ 仅 JS | — | Kindle Linux（Zig CC + Cargo） |
 | [PocketBook 电子书阅读器](./targets/pocketbook/) | ARM Linux，glibc 2.23 | 墨水屏，经固件的 inkview 库输出；按 2× 绘制 480×272，居中显示，超出屏幕时缩小 | 触摸、按键 | ✅ 仅 JS | — | inkview（cargo-zigbuild） |
@@ -69,6 +69,8 @@
 | `m5stackStickS3Peripherals` | 带中断时间戳的正面/侧面按键、PM1 电量、充电状态与电源键点击、BMI270 IMU、麦克风电平、扬声器音调、亮度、NVS 持久化数值 |
 | `m5stackAtomS3Peripherals` | 按键单击 / 长按映射为 `POCKET_BTN_CIRCLE` / `POCKET_BTN_CROSS`、MPU6886 或 BMI270 IMU、红外 NEC 发射、I2C 扫描、Wi-Fi 扫描、UART 监视、PWM、ADC、USB Serial/JTAG |
 | `kindleKpw5Peripherals` | 电量/充电/电压/温度/循环次数、EPDC 面板温度/VCOM/波形、墨水屏刷新次数/耗时/波形模式/抖动/反色状态、双色温冷暖前光（`frontlight` / `warmth` 请求）、触摸压力与接触面积、系统时钟 |
+| `sifliSf32lb57EpdGyd7n6Controls` | 不经过设备桥（SiFli 没有设备桥）：由 `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/controls` 提供 `setFrontlight`（冷光、暖光或混合）、`refreshPanel` 与 `milliseconds` |
+| `sifliSf32lb57EpdGyd7n6Speaker` | 同样不经过设备桥：由 `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/speaker` 提供 `playTrack`（在指定时刻用扬声器播放应用自带的音轨）与 `stopTrack` |
 
 </details>
 
@@ -560,6 +562,7 @@ examples/sugarat-drivers/  Sugarat 圆屏徽章驱动接口示例（电池、背
 examples/sugarat-gamepad/  两块 Sugarat 徽章作为浏览器游戏手柄（Wi-Fi、对端链路、Bun 中继）
 examples/kindle-ink-studio/ Kindle Paperwhite 5 墨水屏创意工作室示例
 examples/epaper-hello/     SF32LB57 墨水屏板示例：16 级灰阶、淡入淡出、动画与触摸
+examples/epaper-mv/        同一块板子上的 71 秒动画：墨水屏为什么慢，驱动怎样让它动起来
 tests/                     bun test 测试
 ```
 

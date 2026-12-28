@@ -31,7 +31,7 @@ AOT crate.
 | [Sugarat Round Badge](./targets/sugarat-esp32s3-round/) (SDGOODS ESP32-S3) | ESP32-S3R8 | 1.85" 360×360 round ST77916 QSPI LCD, TE-synced | Touch, key (as driver `key`) | ✅ default | ✅ | ESP-IDF |
 | [M5Stack AtomS3 / AtomS3R](./targets/m5stack-atoms3/) | ESP32-S3, PSRAM unused | 0.85" 128×128 IPS | Screen button (with peripherals module) | — | ✅ only | ESP-IDF |
 | [SiFli SF32LB57 MosaicoX](./targets/sifli-sf32lb57-mosaicox/) | SF32LB57 | 480×480 AMOLED, EPIC GPU | Touch, KEY1 | ✅ only | — | SiFli SDK (SCons) |
-| [SiFli SF32LB57 e-paper](./targets/sifli-sf32lb57-epd-gyd7n6/) | SF32LB57 | 4.7" 684×1216 E0470A03 E-Ink, 16 grays, scanned at 85 Hz, drawn as 342×608 at 2×, software-rendered | Touch, KEY1 | ✅ only ([needs a PocketJS checkout](./targets/sifli-sf32lb57-epd-gyd7n6/README.md#build-and-flash)) | — | SiFli SDK (SCons) |
+| [SiFli SF32LB57 e-paper](./targets/sifli-sf32lb57-epd-gyd7n6/) | SF32LB57 | 4.7" 684×1216 E0470A03 E-Ink, 16 grays, scanned at 85 Hz, drawn as 342×608 at 2×, software-rendered | Touch, KEY1, frontlight, speaker | ✅ only ([needs a PocketJS checkout](./targets/sifli-sf32lb57-epd-gyd7n6/README.md#build-and-flash)) | — | SiFli SDK (SCons) |
 | [ArtInChip D125CxR-DEMO-V1.0](./targets/aic-d125-demo132/) | D125EDS | 7" 1024×600 MIPI-DSI (`ek79007ad`), drawn as 512×300 at 2×, GE2D GPU | 5-point touch (GT911) | ✅ only | — | Luban-Lite (SCons) |
 | [Amazon Kindle Paperwhite 5](./targets/kindle-kpw5/) | MediaTek MT8110 | 6.8" 1236×1648 300 PPI Carta 1200 E-Ink (`hwtcon_v2`), drawn as 618×824 at 2× | 5-point touch (`pt_mt`), power key | ✅ only | — | Kindle Linux (Zig CC + Cargo) |
 | [PocketBook e-readers](./targets/pocketbook/) | ARM Linux, glibc 2.23 | E-Ink through the firmware's inkview library, drawn as 480×272 at 2×, centered and scaled down to fit | Touch, keys | ✅ only | — | inkview (cargo-zigbuild) |
@@ -78,6 +78,8 @@ module as `aicD125Demo132Bsp`.
 | `m5stackStickS3Peripherals` | Front and side keys with ISR timestamps, PM1 battery level, charging and power-key clicks, BMI270 IMU, microphone level, speaker tones, brightness, NVS-backed values |
 | `m5stackAtomS3Peripherals` | Button click / hold as `POCKET_BTN_CIRCLE` / `POCKET_BTN_CROSS`, MPU6886 or BMI270 IMU, IR NEC transmit, I2C scan, Wi-Fi scan, UART monitor, PWM, ADC, USB Serial/JTAG |
 | `kindleKpw5Peripherals` | Battery level/charging/voltage/temp/cycles, EPDC panel temp/VCOM/waveform, E-Ink refresh count/latency/mode/dither/inversion, dual-tone cold/warm frontlight (`frontlight` / `warmth` requests), touch pressure & major radius, system wall clock |
+| `sifliSf32lb57EpdGyd7n6Controls` | Not on the bridge, which SiFli does not have: `setFrontlight` (cool, warm or both), `refreshPanel` and `milliseconds` from `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/controls` |
+| `sifliSf32lb57EpdGyd7n6Speaker` | Not on the bridge either: `playTrack` starts a track of the application at a given time on the speaker, `stopTrack` ends it, from `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6/speaker` |
 
 </details>
 
@@ -627,6 +629,7 @@ examples/sugarat-drivers/  driver-interface app for the Sugarat round badge (bat
 examples/sugarat-gamepad/  two Sugarat badges as controllers for a browser game (Wi-Fi, peer link, Bun relay)
 examples/kindle-ink-studio/ E-Ink showcase studio for Kindle Paperwhite 5
 examples/epaper-hello/     16 grays, fades, motion and touch for the SF32LB57 e-paper board
+examples/epaper-mv/        71 s film on the same board: why e-paper is slow, and how its driver moves it
 tests/                     bun test suites
 ```
 

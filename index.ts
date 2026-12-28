@@ -52,6 +52,8 @@ export {
 } from "./targets/sifli-sf32lb57-mosaicox/index.ts";
 export {
   sifliSf32lb57EpdGyd7n6,
+  sifliSf32lb57EpdGyd7n6Controls,
+  sifliSf32lb57EpdGyd7n6Speaker,
   sifliSf32lb57EpdGyd7n6Host,
 } from "./targets/sifli-sf32lb57-epd-gyd7n6/index.ts";
 export {
