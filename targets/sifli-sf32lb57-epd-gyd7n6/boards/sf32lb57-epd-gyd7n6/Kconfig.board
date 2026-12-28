@@ -1,0 +1,53 @@
+config ASIC
+    bool
+    default y
+
+config TOUCH_IRQ_PIN
+    int
+    default 2
+
+# The E0470A03 panel is a driver of ../../peripherals. It owns LCDC1 and its
+# interrupt, so the SDK's LCD device framework stays off.
+config EPD_E0470A03
+    bool "4.7 inch 1216x684 E0470A03 e-paper with TPS65185"
+    default y
+    depends on !BSP_USING_LCD && BSP_USING_I2C1
+
+if EPD_E0470A03
+
+config EPD_TPS_I2C_DEVICE_NAME
+    string
+    default "i2c1"
+
+config EPD_TPS_WAKEUP_PIN
+    int
+    default 42
+
+config EPD_TPS_PWRCOM_PIN
+    int
+    default 43
+
+config EPD_TPS_PWRUP_PIN
+    int
+    default 44
+
+config EPD_VCOM_MV
+    int "Panel VCOM below ground, mV (on the panel's label)"
+    range 1500 2500
+    default 2100
+
+endif
+
+config TOUCH_FT5446
+    bool "FT5446 touch controller"
+    default y
+    depends on BSP_USING_I2C2
+
+# The SDK offers its touch device below BSP_USING_LCD only.
+config BSP_USING_TOUCHD
+    bool
+    default y if TOUCH_FT5446
+
+config TOUCH_DEVICE_NAME
+    string
+    default "i2c2" if TOUCH_FT5446

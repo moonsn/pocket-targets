@@ -105,6 +105,8 @@ export interface SifliModuleSpec {
   readonly ccflags?: readonly string[];
   /** Linker section ordering file (`-Wl,--section-ordering-file=...`, e.g. `sram.ld`). */
   readonly linkerOrderFile?: string;
+  /** Linker script fragments that add sections to the SDK's script with `INSERT`. */
+  readonly linkerScripts?: readonly string[];
   /** Kconfig files to source from the application Kconfig. */
   readonly kconfig?: readonly string[];
   /** `proj.conf` files or inline `CONFIG_...` lines. */

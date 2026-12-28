@@ -31,6 +31,7 @@ AOT crate.
 | [Sugarat Round Badge](./targets/sugarat-esp32s3-round/) (SDGOODS ESP32-S3) | ESP32-S3R8 | 1.85" 360×360 round ST77916 QSPI LCD, TE-synced | Touch, key (as driver `key`) | ✅ default | ✅ | ESP-IDF |
 | [M5Stack AtomS3 / AtomS3R](./targets/m5stack-atoms3/) | ESP32-S3, PSRAM unused | 0.85" 128×128 IPS | Screen button (with peripherals module) | — | ✅ only | ESP-IDF |
 | [SiFli SF32LB57 MosaicoX](./targets/sifli-sf32lb57-mosaicox/) | SF32LB57 | 480×480 AMOLED, EPIC GPU | Touch, KEY1 | ✅ only | — | SiFli SDK (SCons) |
+| [SiFli SF32LB57 e-paper](./targets/sifli-sf32lb57-epd-gyd7n6/) | SF32LB57 | 4.7" 684×1216 E0470A03 E-Ink, 16 grays, scanned at 85 Hz, drawn as 342×608 at 2×, software-rendered | Touch, KEY1 | ✅ only ([needs a PocketJS checkout](./targets/sifli-sf32lb57-epd-gyd7n6/README.md#build-and-flash)) | — | SiFli SDK (SCons) |
 | [ArtInChip D125CxR-DEMO-V1.0](./targets/aic-d125-demo132/) | D125EDS | 7" 1024×600 MIPI-DSI (`ek79007ad`), drawn as 512×300 at 2×, GE2D GPU | 5-point touch (GT911) | ✅ only | — | Luban-Lite (SCons) |
 | [Amazon Kindle Paperwhite 5](./targets/kindle-kpw5/) | MediaTek MT8110 | 6.8" 1236×1648 300 PPI Carta 1200 E-Ink (`hwtcon_v2`), drawn as 618×824 at 2× | 5-point touch (`pt_mt`), power key | ✅ only | — | Kindle Linux (Zig CC + Cargo) |
 | [PocketBook e-readers](./targets/pocketbook/) | ARM Linux, glibc 2.23 | E-Ink through the firmware's inkview library, drawn as 480×272 at 2×, centered and scaled down to fit | Touch, keys | ✅ only | — | inkview (cargo-zigbuild) |
@@ -55,6 +56,7 @@ RAM.
 | AtomS3 / AtomS3R | `@pocketjs/targets/m5stack-atoms3` | `m5stackAtomS3` | `m5stack-atoms3` | 128×128 | `m5stackAtomS3Peripherals` |
 | Sugarat Round Badge | `@pocketjs/targets/sugarat-esp32s3-round` | `sugaratRound` | `sugarat-esp32s3-round` | 360×360 | `espIdfWifi` (`wifi`), `espIdfPeer` (`peer`); drivers in the base target: `battery`, `backlight`, `tone`, `power`, `imu`, `key` |
 | MosaicoX | `@pocketjs/targets/sifli-sf32lb57-mosaicox` | `sifliSf32lb57MosaicoX` | `sifli-sf32lb57-mosaicox` | 480×480 | — |
+| SF32LB57 e-paper | `@pocketjs/targets/sifli-sf32lb57-epd-gyd7n6` | `sifliSf32lb57EpdGyd7n6` | `sifli-sf32lb57-epd-gyd7n6` | 342×608, density 2 | — |
 | D125CxR-DEMO-V1.0 | `@pocketjs/targets/aic-d125-demo132` | `aicD125Demo132` | `aic-d125-demo132` | 512×300, density 2 | — |
 | Kindle Paperwhite 5 | `@pocketjs/targets/kindle-kpw5` | `kindleKpw5` | `kindle-kpw5` | 618×824, density 2 | `kindleKpw5Peripherals` |
 | PocketBook | `@pocketjs/targets/pocketbook` | `pocketBook` | `pocketbook` | 480×272, density 2 | — (no `compose()`) |
@@ -320,7 +322,7 @@ export default defineHostConfig({
 | `projConf` | `CONFIG_…` lines merged last into `proj.conf` |
 | `host` | Another `pocket.host.json` |
 | `linkerOrderFile` | Linker section ordering file (`-Wl,--section-ordering-file=`) |
-| `nativeTextures` | `false` leaves out the table of images in EPIC's formats: less flash, and the CPU draws every image EPIC cannot read from the bundle |
+| `nativeTextures` | `false` leaves out the table of images in EPIC's formats: less flash, and the CPU draws every image EPIC cannot read from the bundle. Default: `true`, and `false` on the e-paper board, which draws in software |
 
 | Kindle `compose()` option | Effect |
 | --- | --- |
@@ -624,6 +626,7 @@ examples/tab5-hello/       minimal touch app for the Tab5
 examples/sugarat-drivers/  driver-interface app for the Sugarat round badge (battery, backlight, tone, key)
 examples/sugarat-gamepad/  two Sugarat badges as controllers for a browser game (Wi-Fi, peer link, Bun relay)
 examples/kindle-ink-studio/ E-Ink showcase studio for Kindle Paperwhite 5
+examples/epaper-hello/     16 grays, fades, motion and touch for the SF32LB57 e-paper board
 tests/                     bun test suites
 ```
 

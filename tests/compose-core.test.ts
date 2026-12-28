@@ -196,6 +196,7 @@ describe("core codegen: multi-build-system autolink manifests", () => {
     sifli: {
       sconscripts: ["sifli/sensor"],
       includeDirs: ["sifli/include"],
+      linkerScripts: ["sifli/sensor.lds"],
       projConf: ["CONFIG_SENSOR_SIFLI=y"],
     },
     cmake: {
@@ -227,6 +228,9 @@ describe("core codegen: multi-build-system autolink manifests", () => {
     const sifli = generateAutolinkArtifacts([multiSdkMod], "sifli");
     expect(sifli.get("autolink_scons.py")).toContain("/workspace/modules/sensor-pack/sifli/sensor");
     expect(sifli.get("autolink_scons.py")).toContain("def pocket_autolink(env, objs, obj_dir=None):");
+    expect(sifli.get("autolink_scons.py")).toContain(
+      'POCKET_SIFLI_LINKER_SCRIPTS = [\n  "/workspace/modules/sensor-pack/sifli/sensor.lds"\n]',
+    );
     expect(sifli.get("proj.conf")).toContain("CONFIG_SENSOR_SIFLI=y");
 
     const cmake = generateAutolinkArtifacts([multiSdkMod], "cmake");

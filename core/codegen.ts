@@ -416,6 +416,8 @@ export function generateAutolinkArtifacts(
     const seenCcflags = new Set<string>();
     const linkerOrderFiles: string[] = [];
     const seenLinkerOrder = new Set<string>();
+    const linkerScripts: string[] = [];
+    const seenLinkerScripts = new Set<string>();
     const kconfigs: string[] = [];
     const seenKconfigs = new Set<string>();
     const projConfSources: string[] = [];
@@ -441,6 +443,9 @@ export function generateAutolinkArtifacts(
           seenLinkerOrder,
           posixPath(resolveModulePath(mod, spec.linkerOrderFile)),
         );
+      }
+      for (const script of spec.linkerScripts ?? []) {
+        uniquePush(linkerScripts, seenLinkerScripts, posixPath(resolveModulePath(mod, script)));
       }
       for (const kc of spec.kconfig ?? []) {
         uniquePush(kconfigs, seenKconfigs, posixPath(resolveModulePath(mod, kc)));
@@ -470,6 +475,7 @@ export function generateAutolinkArtifacts(
       `POCKET_INCLUDE_DIRS = ${JSON.stringify(includeDirs, null, 2)}`,
       `POCKET_SIFLI_CCFLAGS = ${JSON.stringify(ccflags, null, 2)}`,
       `POCKET_SIFLI_LINKER_ORDER_FILES = ${JSON.stringify(linkerOrderFiles, null, 2)}`,
+      `POCKET_SIFLI_LINKER_SCRIPTS = ${JSON.stringify(linkerScripts, null, 2)}`,
       `POCKET_KCONFIG_FILES = ${JSON.stringify(kconfigs, null, 2)}`,
       'POCKET_MODULES_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else "."',
       'POCKET_MODULES_C = os.path.join(POCKET_MODULES_DIR, "pocket_modules_gen.c")',
@@ -478,6 +484,12 @@ export function generateAutolinkArtifacts(
       "    env.AppendUnique(CPPPATH=[POCKET_MODULES_DIR] + POCKET_INCLUDE_DIRS)",
       "    for order_file in POCKET_SIFLI_LINKER_ORDER_FILES:",
       "        env.AppendUnique(LINKFLAGS=['-Wl,--section-ordering-file=' + order_file])",
+      "    # After the SDK's script, whose memory regions and sections they name.",
+      "    for script in POCKET_SIFLI_LINKER_SCRIPTS:",
+      "        env.Append(LINKFLAGS_POST=['-Wl,-T,' + script])",
+      "        import rtconfig",
+      "        program = '#' + rtconfig.OUTPUT_DIR + rtconfig.TARGET_NAME + '.' + rtconfig.TARGET_EXT",
+      "        env.Depends(program, script)",
       "    if obj_dir is None:",
       "        objs.extend(env.Object(POCKET_MODULES_C))",
       "    else:",
